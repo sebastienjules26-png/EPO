@@ -1,4 +1,4 @@
-const VERSION='epo-tablettes-v6-equipage-2-3';
+const VERSION='epo-tablettes-v7-suppression-ssuap';
 const CACHE=VERSION+'-'+self.registration.scope;
 const SHELL=['./','./index.html','./manifest.webmanifest','./install.js','./ssuap.js','./ssuap.css','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 const LIBS=[
@@ -31,4 +31,5 @@ self.addEventListener('fetch',event=>{
   const response=await fetch(req);if(response.ok)await cache.put(req,response.clone());return response;
  })());
 });
+
 
