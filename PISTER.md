@@ -1,5 +1,26 @@
 # PISTER dans EPO
 
+## Le classeur devient l’application
+
+La navigation reprend les onglets du classeur, dans le même ordre : Page de garde, Paramètres, P · Planche, I · Incendie, S · Secours à victime, T · Transmissions, E · Encadrement, R · Remise, Observations, Synthèse globale, Bilan détaillé.
+
+- Page de garde : CS, unité, date, note globale ; ouverture, création, import et partage des dossiers.
+- Paramètres : mission, effectifs, PVO, coefficients individuels et Chef de corps, seuils, fonctions applicables (PC d’unité / Centre), grilles de notation.
+- Feuilles P, I, S, T, E, R : tableau de tête (inscrits, évalués, moyennes par fonction, ensemble), note du domaine, puis une ligne par personnel et par fonction, saisie directement dans le tableau (cellules bleues). Note et contrôle sont recalculés à chaque saisie. Le bouton ✎ ouvre la fiche complète.
+- Observations : débriefing collectif par fonction, moyennes, points relevés dans les fiches à insérer d’un toucher, documentation PVO.
+- Synthèse globale : note et niveau, résultats par domaine, points forts de la journée et priorités, personnels sous le seuil Performance, notes par fonction.
+- Bilan détaillé : état de la saisie, inscrits, évalués, retenus, note et niveau par fonction et par domaine.
+
+Les feuilles terrain existantes restent disponibles : grille MDR et suivi dans Incendie, grille SSUAP dans Secours à victime. « Récupérer les notes terrain » les reporte dans les feuilles I et S.
+
+## Notation : grille détaillée ou note directe
+
+Chaque évaluateur renseigne son nom dans Paramètres et choisit sa façon de noter les épreuves, enregistrée sur la tablette :
+- Note directe /20 : la note est tapée comme dans le classeur Excel ;
+- Grille détaillée : chaque critère de la fonction est noté de 0 (non réalisé) à 4 (maîtrisé) ; note = Σ(coef × niveau) / Σ(coef × 4) × 20, arrondie au centième.
+
+Les deux façons restent possibles ligne par ligne (bouton ▦). Une ligne notée avec la grille garde sa grille et son évaluateur ; une note tapée à la main remplace la grille. Les grilles par fonction sont modifiables dans Paramètres et propres au dossier ; les grilles proposées par défaut sont une base de travail à valider.
+
 ## Utilisation
 
 Depuis l’accueil, créer un dossier ou importer un classeur au format PISTER (onglets Paramètres, P, I, S, T, E, R). L’import affiche les volumes, les notes recalculées et les éventuels doublons avant de créer une nouvelle copie locale. Il n’écrase jamais un dossier existant.

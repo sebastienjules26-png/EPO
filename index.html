@@ -232,7 +232,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
   </section>
 
   <!-- INC -->
-  <section class="page" id="p-INC"><div class="page-intro"><div class="eyebrow">ÉVALUATION / INCENDIE & NRBC</div><h2>INC MDR</h2><p>Préparez une évaluation ou consultez le suivi des manœuvres incendie et NRBC.</p></div>
+  <section class="page" id="p-INC"><div class="page-intro"><div class="eyebrow">PISTER / INCENDIE & NRBC</div><h2>Incendie</h2><p>Feuille I du classeur, grille MDR de terrain et suivi des manœuvres.</p></div>
     <div class="subtabs" id="subs-INC"></div>
     <div class="sub" id="s-INC-CGI"><div class="card"><h2>CGI</h2><p class="muted">Sous-onglet à venir.</p></div></div>
     <div class="sub" id="s-INC-CT1"><div class="card"><h2>CT1</h2><p class="muted">Sous-onglet à venir.</p></div></div>
@@ -318,7 +318,10 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
   </section>
 
   <section class="page" id="p-REMISE"><div class="card"><h2>Remise</h2><p class="muted">Onglet à venir.</p></div></section>
+  <section class="page" id="p-PARAMETRES"></section>
+  <section class="page" id="p-OBSERVATIONS"></section>
   <section class="page" id="p-SYNTHESE"></section>
+  <section class="page" id="p-BILAN"></section>
   <section class="page" id="p-C1"><div class="card"><h2>C1</h2><p class="muted">Onglet à venir.</p></div></section>
 
 
@@ -373,7 +376,7 @@ const LIBS = {
 };
 const KEY = { form: "epo_form", meta: "epo_meta", page: "epo_page", sub: "epo_sub_", noCache: "epo_sans_cache" };
 
-const TABS = ["ACCUEIL", "SUIVI", "PLANCHE", "INC", "SSUAP", "TRANS", "ENCADREMENT", "REMISE", "SYNTHESE", "C1"];
+const TABS = ["ACCUEIL", "PARAMETRES", "SUIVI", "PLANCHE", "INC", "SSUAP", "TRANS", "ENCADREMENT", "REMISE", "OBSERVATIONS", "SYNTHESE", "BILAN", "C1"];
 const SUBTABS = { INC: ["MDR", "SUIVI"], ENCADREMENT: ["CCS", "SCCS", "CGI", "CT1"] };
 const SUB_DEFAULT = { INC: "MDR", SSUAP: "CA", ENCADREMENT: "CCS" };
 
@@ -2399,13 +2402,14 @@ function patch(id, changes, okMsg) {
    8. NAVIGATION
    ============================================================ */
 function buildNav() {
-  const labels = {ACCUEIL:"Accueil",INC:"Incendie",SUIVI:"Suivi · INC MDR",PLANCHE:"Planche",SSUAP:"SSUAP",TRANS:"Transmissions",ENCADREMENT:"Encadrement",REMISE:"Remise",SYNTHESE:"Synthèse globale",C1:"C1"};
-  const icons = {ACCUEIL:"⌂",INC:"＋",SUIVI:"▤",SSUAP:"✚",SYNTHESE:"◫",PLANCHE:"▱",TRANS:"◉",ENCADREMENT:"◇",REMISE:"▦"};
-  $("tabs").innerHTML = '<span class="nav-heading">ESPACE DE TRAVAIL</span>' + ["ACCUEIL","PLANCHE","INC","SSUAP","TRANS","ENCADREMENT","REMISE","SYNTHESE"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<details class="future-nav"><summary>Autres modules <span>À venir</span></summary>' + TABS.filter(t=>!["ACCUEIL","PLANCHE","INC","SUIVI","SSUAP","TRANS","ENCADREMENT","REMISE","SYNTHESE"].includes(t)).map(t=>`<button class="tab" role="tab" data-tab="${t}">${labels[t]}</button>`).join("") + '</details><div class="nav-foot">BOI · 2e GIS<br><span>Évaluation des manœuvres individuelles</span></div>';
+  // Navigation = onglets du classeur PISTER, dans le même ordre
+  const labels = {ACCUEIL:"Page de garde",PARAMETRES:"Paramètres",INC:"I · Incendie",SUIVI:"Suivi · INC MDR",PLANCHE:"P · Planche",SSUAP:"S · Secours à victime",TRANS:"T · Transmissions",ENCADREMENT:"E · Encadrement",REMISE:"R · Remise",OBSERVATIONS:"Observations",SYNTHESE:"Synthèse globale",BILAN:"Bilan détaillé",C1:"C1"};
+  const icons = {ACCUEIL:"⌂",PARAMETRES:"⚙",INC:"＋",SUIVI:"▤",SSUAP:"✚",SYNTHESE:"◫",PLANCHE:"▱",TRANS:"◉",ENCADREMENT:"◇",REMISE:"▦",OBSERVATIONS:"✎",BILAN:"☰"};
+  $("tabs").innerHTML = '<span class="nav-heading">CLASSEUR PISTER</span>' + ["ACCUEIL","PARAMETRES","PLANCHE","INC","SSUAP","TRANS","ENCADREMENT","REMISE","OBSERVATIONS","SYNTHESE","BILAN"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<details class="future-nav"><summary>Autres modules <span>À venir</span></summary>' + TABS.filter(t=>!["ACCUEIL","PARAMETRES","PLANCHE","INC","SUIVI","SSUAP","TRANS","ENCADREMENT","REMISE","OBSERVATIONS","SYNTHESE","BILAN"].includes(t)).map(t=>`<button class="tab" role="tab" data-tab="${t}">${labels[t]}</button>`).join("") + '</details><div class="nav-foot">BOI · 2e GIS<br><span>Évaluation des manœuvres individuelles</span></div>';
   $("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) showTab(b.dataset.tab); });
   Object.keys(SUBTABS).forEach(p => {
     const box = $("subs-" + p);
-    box.innerHTML = SUBTABS[p].map(s => `<button class="subtab" data-sub="${s}">${p === "INC" ? (s === "MDR" ? "Évaluation" : "Suivi") : s + " · À venir"}</button>`).join("");
+    box.innerHTML = SUBTABS[p].map(s => `<button class="subtab" data-sub="${s}">${p === "INC" ? (s === "MDR" ? "Grille MDR terrain" : "Suivi MDR") : s + " · À venir"}</button>`).join("");
     box.addEventListener("click", e => { const b = e.target.closest(".subtab"); if (b) showSub(p, b.dataset.sub); });
   });
   const h = document.querySelector("header");
@@ -3424,10 +3428,12 @@ bootCloud();
 <form method="dialog"><button class="btn block">Compris</button></form></dialog>
 <script src="./ssuap.js"></script>
 <link rel="stylesheet" href="./pister.css">
+<link rel="stylesheet" href="./pister-book.css">
 <script src="./pister-core.js"></script>
 <script src="./vendor/fflate.js"></script>
 <script src="./pister-template.js"></script>
 <script src="./pister.js"></script>
+<script src="./pister-book.js"></script>
 <script src="./install.js" defer></script>
 </body>
 </html>
