@@ -1,0 +1,13 @@
+const fs=require('fs'),path=require('path'),assert=require('assert'),{JSDOM,VirtualConsole}=require('jsdom');
+const root=path.join(__dirname,'..'),errors=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>{if(!/Not implemented.*navigation/.test(e.message))errors.push(e.message)});
+const dom=new JSDOM(fs.readFileSync(path.join(root,'index.html'),'utf8'),{url:'https://example.test/?preview=1',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){w.scrollTo=()=>{};w.confirm=()=>true;w.HTMLElement.prototype.scrollIntoView=()=>{};}}),w=dom.window;
+for(const p of ['ssuap.js','pister-core.js','pister-template.js','pister.js'])w.eval(fs.readFileSync(path.join(root,p),'utf8'));
+const $=id=>w.document.getElementById(id);assert($('pi-home'));assert($('pi-summary'));assert(w.document.querySelector('#tabs [data-tab="TRANS"]'));
+w.document.querySelector('[data-pi="new"]').click();const form=$('pi-settings');assert(form);form.elements.cs.value='TEST';form.elements.date.value='2026-12-10';form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+assert.equal(w.EPO_PISTER.current().cs,'TEST');
+w.document.querySelector('[data-pi-add="S"]').click();let f=$('pi-row-form');f.elements.name.value='CPL TEST';f.elements.role.value='Équipier';f.elements.mode.value='Épreuve';f.elements.exam.value='20';f.elements.junior.checked=true;f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+assert.equal(w.EPO_PISTER.current().rows.length,1);assert.equal(w.PisterCore.summary(w.EPO_PISTER.current()).score,null);assert($('pi-summary').textContent.includes('hors moyenne'));
+const id=w.EPO_PISTER.current().rows[0].id;w.document.querySelector(`[data-pi-edit="${id}"]`).click();f=$('pi-row-form');assert.equal(f.elements.exam.value,'20');f.elements.junior.checked=false;f.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));assert.equal(w.PisterCore.summary(w.EPO_PISTER.current()).score,20);
+w.document.querySelector('[data-pi-person]').click();assert($('pi-dialog-content').textContent.includes('FICHE PERSONNEL'));assert($('pi-dialog-content').textContent.includes('20,00'));
+w.EPO_PISTER.render();assert.equal(JSON.parse(w.localStorage.getItem('epo_preview_pister_v1')).dossiers[w.EPO_PISTER.current().id].data.rows.length,1);
+assert.deepEqual(errors,[]);w.close();console.log('PASS PISTER UI creation, editing, juniors, profile and local persistence');

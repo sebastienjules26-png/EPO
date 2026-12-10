@@ -1,6 +1,6 @@
-const VERSION='epo-tablettes-v7-suppression-ssuap';
+const VERSION='epo-tablettes-v8-pister';
 const CACHE=VERSION+'-'+self.registration.scope;
-const SHELL=['./','./index.html','./manifest.webmanifest','./install.js','./ssuap.js','./ssuap.css','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
+const SHELL=['./','./index.html','./manifest.webmanifest','./install.js','./ssuap.js','./ssuap.css','./pister-core.js','./pister.js','./pister-template.js','./pister.css','./vendor/fflate.js','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 const LIBS=[
  'https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js',
  'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js',

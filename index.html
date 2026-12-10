@@ -2399,9 +2399,9 @@ function patch(id, changes, okMsg) {
    8. NAVIGATION
    ============================================================ */
 function buildNav() {
-  const labels = {ACCUEIL:"Accueil",INC:"INC MDR",SUIVI:"Suivi · INC MDR",PLANCHE:"Planche",SSUAP:"SSUAP",TRANS:"Transmissions",ENCADREMENT:"Encadrement",REMISE:"Remise",SYNTHESE:"Synthèse globale",C1:"C1"};
-  const icons = {ACCUEIL:"⌂",INC:"＋",SUIVI:"▤",SSUAP:"✚",SYNTHESE:"◫"};
-  $("tabs").innerHTML = '<span class="nav-heading">ESPACE DE TRAVAIL</span>' + ["ACCUEIL","INC","SSUAP","SYNTHESE"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<details class="future-nav"><summary>Autres modules <span>À venir</span></summary>' + TABS.filter(t=>!["ACCUEIL","INC","SUIVI","SSUAP","SYNTHESE"].includes(t)).map(t=>`<button class="tab" role="tab" data-tab="${t}">${labels[t]}</button>`).join("") + '</details><div class="nav-foot">BOI · 2e GIS<br><span>Évaluation des manœuvres individuelles</span></div>';
+  const labels = {ACCUEIL:"Accueil",INC:"Incendie",SUIVI:"Suivi · INC MDR",PLANCHE:"Planche",SSUAP:"SSUAP",TRANS:"Transmissions",ENCADREMENT:"Encadrement",REMISE:"Remise",SYNTHESE:"Synthèse globale",C1:"C1"};
+  const icons = {ACCUEIL:"⌂",INC:"＋",SUIVI:"▤",SSUAP:"✚",SYNTHESE:"◫",PLANCHE:"▱",TRANS:"◉",ENCADREMENT:"◇",REMISE:"▦"};
+  $("tabs").innerHTML = '<span class="nav-heading">ESPACE DE TRAVAIL</span>' + ["ACCUEIL","PLANCHE","INC","SSUAP","TRANS","ENCADREMENT","REMISE","SYNTHESE"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<details class="future-nav"><summary>Autres modules <span>À venir</span></summary>' + TABS.filter(t=>!["ACCUEIL","PLANCHE","INC","SUIVI","SSUAP","TRANS","ENCADREMENT","REMISE","SYNTHESE"].includes(t)).map(t=>`<button class="tab" role="tab" data-tab="${t}">${labels[t]}</button>`).join("") + '</details><div class="nav-foot">BOI · 2e GIS<br><span>Évaluation des manœuvres individuelles</span></div>';
   $("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) showTab(b.dataset.tab); });
   Object.keys(SUBTABS).forEach(p => {
     const box = $("subs-" + p);
@@ -3423,7 +3423,13 @@ bootCloud();
 <p style="font-size:12px;line-height:1.7;color:#657789;margin-bottom:18px">Ouvrez d’abord l’application avec Internet. La synchronisation entre appareils nécessite une connexion. Un brouillon commencé dans le navigateur peut ne pas être disponible dans l’application installée.</p>
 <form method="dialog"><button class="btn block">Compris</button></form></dialog>
 <script src="./ssuap.js"></script>
+<link rel="stylesheet" href="./pister.css">
+<script src="./pister-core.js"></script>
+<script src="./vendor/fflate.js"></script>
+<script src="./pister-template.js"></script>
+<script src="./pister.js"></script>
 <script src="./install.js" defer></script>
 </body>
 </html>
+
 

@@ -2,9 +2,11 @@
   "name": "epo-2gis",
   "private": true,
   "scripts": {
-    "test": "node tests/ssuap-dom.test.cjs && node tests/ssuap-sync.test.cjs && node tests/synthesis.test.cjs && node tests/ssuap-delete.test.cjs && node tests/ssuap-crew.test.cjs && node tests/ssuap-clear.test.cjs"
+    "test": "node tests/ssuap-dom.test.cjs && node tests/ssuap-sync.test.cjs && node tests/synthesis.test.cjs && node tests/ssuap-delete.test.cjs && node tests/ssuap-crew.test.cjs && node tests/ssuap-clear.test.cjs && node tests/pister.test.cjs && node tests/pister-ui.test.cjs && node tests/pister-template.test.cjs && node tests/pister-sync.test.cjs"
   },
   "devDependencies": {
-    "jsdom": "^31.0.1"
+    "jsdom": "^31.0.1",
+    "xlsx-js-style": "1.2.0",
+    "fflate": "0.8.4"
   }
 }
