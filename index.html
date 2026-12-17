@@ -254,8 +254,9 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
       </div>
     </div>
       <div class="card">
-        <h2 id="idTitle">Les personnels à évaluer</h2>
-        <div class="fld" id="evalFld"><label for="evaluator">Évaluateur BOI</label><input type="text" id="evaluator" placeholder="ex : SGT DUPONT"></div>
+        <h2 id="idTitle">Évaluation MDR</h2>
+        <p class="il-session" id="mdrSession"></p>
+        <div class="fld" id="evalFld"><label for="evaluator">Évaluateur</label><input type="text" id="evaluator" placeholder="ex : SGT DUPONT"></div>
         <div class="fld" id="soloFld"><input type="checkbox" id="solo" hidden><fieldset class="ss-composition ss-who" id="mdrWho"><legend>Personnels évalués</legend><label><input type="checkbox" name="mdr-role" value="CE"><span>Chef d’équipe</span></label><label><input type="checkbox" name="mdr-role" value="SVT"><span>Servant</span></label></fieldset></div>
         <div class="grid2" id="idGrid">
           <div id="idCE"></div>
@@ -345,7 +346,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
   <div id="barTxt"></div>
   <button class="btn ghost" id="btnBarCancel" hidden>Annuler la modification</button>
   <button class="btn ghost" id="btnBarDiscard">Annuler l’évaluation</button>
-  <button class="btn green" id="btnSave">ENREGISTRER L’ÉVALUATION ✓</button>
+  <button class="btn green" id="btnSave">Enregistrer l’évaluation</button>
 </div>
 
 <script src="./points-court.js"></script>
@@ -2865,8 +2866,8 @@ function updateEditBar() {
   const on = F.editingId != null;
   $("editbar").style.display = on ? "flex" : "none";
   $("btnBarCancel").hidden = !on; $("btnBarDiscard").hidden = on; $("evalFld").hidden = on; $("soloFld").hidden = on;
-  $("idTitle").textContent = on ? "Personnels évalués (modifiables)" : (F.solo ? "Personnel évalué" : "Binôme évalué");
-  $("btnSave").textContent = on ? "ENREGISTRER LES MODIFICATIONS ✓" : "ENREGISTRER L’ÉVALUATION ✓";
+  $("idTitle").textContent = on ? "Modification · MDR" : "Évaluation MDR"; mdrSession();
+  $("btnSave").textContent = on ? "Enregistrer les modifications" : "Enregistrer l’évaluation";
   $("lockNote").hidden = !(on && F.scoresLocked);
   if (on) {
     const M = F.editMeta || meta;
@@ -2892,13 +2893,20 @@ function endEdit() {
   }
   saveForm(); pushMeta(); SLOTS.forEach(syncIdentity); updateEditBar();
 }
-function pushMeta() { $("sDate").value = meta.date; meta.cs = fillCS($("sCS"), meta.cs, false); $("evaluator").value = meta.evaluator; applySolo(); }
+// Session de l'accueil rappelée en tête de l'évaluation MDR (comme SSUAP, CT1, CGI, OGC, Transmissions)
+function mdrSession() {
+  const el = $("mdrSession"); if (!el) return;
+  el.hidden = F.editingId != null;
+  el.innerHTML = `Session de l’accueil : <b>${esc(fmtDate(meta.date) || "date à choisir")}</b> · <b>${esc(meta.cs || "CS à choisir dans l’accueil")}</b>`;
+}
+window.addEventListener("epo:session", () => mdrSession());
+function pushMeta() { $("sDate").value = meta.date; meta.cs = fillCS($("sCS"), meta.cs, false); mdrSession(); $("evaluator").value = meta.evaluator; applySolo(); }
 function applySolo() {
   $("solo").checked = !!F.solo;
   document.querySelectorAll('[name="mdr-role"]').forEach(c => { c.checked = !F.solo || F.p.CE.fonction === c.value; });
   $("idSVT").style.display = F.solo ? "none" : "";
   $("idGrid").className = F.solo ? "" : "grid2";
-  $("idTitle").textContent = F.solo ? "Personnel évalué" : "Binôme évalué";
+  $("idTitle").textContent = F.editingId != null ? "Modification · MDR" : "Évaluation MDR";
   document.querySelectorAll("#idCE .nn").forEach(x => { x.style.display = F.solo ? "none" : ""; });
 }
 
@@ -3120,10 +3128,10 @@ function renderTable() {
   window.__rendered = true;
   const tb = $("tbody");
   if ($("incDay")) $("incDay").innerHTML = EPODay.bar();
-  if (!records.length) { tb.innerHTML = '<tr><td colspan="1" class="empty">Aucune évaluation enregistrée.</td></tr>'; stats([]); return; }
+  if (!records.length) { tb.innerHTML = '<tr><td colspan="1"><div class="ss-empty"><b>Aucune évaluation à afficher</b><p>Les évaluations MDR enregistrées apparaîtront ici.</p></div></td></tr>'; stats([]); return; }
   let list = EPODay.filter(flatten());
   stats(list);
-  if (!list.length) { tb.innerHTML = `<tr><td colspan="1" class="empty">Aucune évaluation ${EPODay.all ? "" : "le " + esc(fmtDate(EPODay.date())) + " "}${EPODay.cs() ? "au " + esc(EPODay.cs()) : ""}. Changez la date ou le CS, ou choisissez « Toutes les dates » / « Tous les CS ».</td></tr>`; return; }
+  if (!list.length) { tb.innerHTML = `<tr><td colspan="1"><div class="ss-empty"><b>Aucune évaluation à afficher</b><p>${EPODay.all ? "" : "Aucune évaluation le " + esc(fmtDate(EPODay.date())) + (EPODay.cs() ? " au " + esc(EPODay.cs()) : "") + ". "}Changez la date ou le CS, ou choisissez « Toutes les dates » / « Tous les CS ».</p></div></td></tr>`; return; }
   const best = Math.max(...list.map(i => i.score)), total = list.length;
   const mode = $("sort").value;
   const sorts = {

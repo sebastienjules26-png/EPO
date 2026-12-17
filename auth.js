@@ -110,7 +110,7 @@
   async function logout() {
     if (usersUnsub) { try { usersUnsub(); } catch (e) {} usersUnsub = null; }
     unlocked = false; profile = null; window.EPO_USER = null; ss.del("epo_open");
-    ["usersCard", "userChip"].forEach(id => { const el = $(id); if (el) el.remove(); });
+    ["usersCard", "userChip", "userMenu"].forEach(id => { const el = $(id); if (el) el.remove(); });
     try { await auth.signOut(); } catch (e) {}
     show("login");
   }
@@ -182,8 +182,42 @@
   /* ---------- Bandeau utilisateur (en-tête) ---------- */
   function chip() {
     let c = $("userChip");
-    if (!c) { c = document.createElement("button"); c.id = "userChip"; c.type = "button"; c.className = "user-chip"; document.querySelector("header").appendChild(c); c.addEventListener("click", () => { if (confirm("Se déconnecter de EPO ?\n\nLes évaluations déjà enregistrées restent dans le suivi.")) logout(); }); }
-    c.innerHTML = `<span>${E(profile.name)}</span><small>Déconnexion</small>`;
+    if (!c) {
+      c = document.createElement("button"); c.id = "userChip"; c.type = "button"; c.className = "user-chip"; c.setAttribute("aria-haspopup", "dialog");
+      document.querySelector("header").appendChild(c);
+      c.addEventListener("click", e => { e.stopPropagation(); toggleMenu(); });
+    }
+    c.innerHTML = `<span>${E(profile.name)}</span><small>Mon compte</small>`;
+  }
+
+  /* ---------- Mon compte : modifier son grade et nom (changement de grade), se déconnecter ---------- */
+  function toggleMenu(force) {
+    let m = $("userMenu");
+    if (m && (force === false || !m.hidden)) { m.hidden = true; return; }
+    if (!m) {
+      m = document.createElement("div"); m.id = "userMenu"; m.className = "user-menu"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Mon compte");
+      document.body.appendChild(m);
+      m.addEventListener("click", e => e.stopPropagation());
+      document.addEventListener("click", () => toggleMenu(false));
+      m.addEventListener("submit", async e => {
+        e.preventDefault();
+        const v = up(m.querySelector("input").value); if (!v) return;
+        if (v === profile.name) return toggleMenu(false);
+        try { await setName(user.uid, v); toggleMenu(false); say("Grade et nom mis à jour : " + v + ".", "success"); }
+        catch (err) { say(err.code === "permission-denied" ? "Modification refusée par Firebase : demandez à l'administrateur de mettre à jour votre grade." : "Modification impossible (" + (err.code || err.message) + ").", "error"); }
+      });
+      m.addEventListener("click", e => { if (e.target.closest("[data-act=out]") && confirm("Se déconnecter de EPO ?\n\nLes évaluations déjà enregistrées restent dans le suivi.")) { toggleMenu(false); logout(); } });
+    }
+    m.innerHTML = `<form><b>Mon compte</b><small>${E(user.email)}</small><label>Grade et nom<input type="text" value="${E(profile.name)}" autocomplete="name" required></label><p>En cas de changement de grade, corrigez-le ici : il sera repris dans vos prochaines évaluations.</p><div class="row"><button class="btn sm" type="submit">Enregistrer</button><button class="btn ghost sm" type="button" data-act="out">Se déconnecter</button></div></form>`;
+    m.hidden = false;
+  }
+  async function setName(uid, name) {
+    await fdb.collection("users").doc(uid).update({ name, updatedAt: new Date().toISOString() });
+    if (user && uid === user.uid) {
+      profile.name = name; ls.set(cacheKey(uid), JSON.stringify(profile));
+      window.EPO_USER = Object.assign({}, window.EPO_USER, { name });
+      window.dispatchEvent(new CustomEvent("epo:user", { detail: window.EPO_USER })); chip();
+    }
   }
 
   /* ---------- Administration : validation / désactivation des comptes ---------- */
@@ -195,6 +229,12 @@
       card.innerHTML = `<h2><span>Utilisateurs</span></h2><p class="muted">Validez les nouveaux comptes et désactivez ceux des personnels qui quittent le bureau. Les évaluations déjà faites restent dans le suivi.</p><div id="usersList" class="users-list"><p class="muted">Chargement…</p></div>`;
       home.parentNode.insertBefore(card, home.nextSibling);
       card.addEventListener("click", async e => {
+        const g = e.target.closest("[data-rename]");
+        if (g) {
+          const v = prompt("Nouveau grade et nom :", g.dataset.name); if (!v || !up(v) || up(v) === g.dataset.name) return;
+          try { await setName(g.dataset.rename, up(v)); say("Grade et nom mis à jour.", "success"); } catch (err) { say("Modification impossible (" + (err.code || err.message) + ").", "error"); }
+          return;
+        }
         const b = e.target.closest("[data-user]"); if (!b) return;
         const uid = b.dataset.user, st = b.dataset.status, nm = b.dataset.name;
         const q = st === "active" ? (b.dataset.was === "pending" ? "Valider le compte de " + nm + " ?" : "Réactiver le compte de " + nm + " ?") : "Désactiver le compte de " + nm + " ?\n\nIl n’aura plus accès à EPO. Ses évaluations restent dans le suivi.";
@@ -209,7 +249,7 @@
       const order = { pending: 0, active: 1, disabled: 2 };
       list.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(a.name).localeCompare(String(b.name), "fr"));
       const lab = { pending: "En attente", active: "Actif", disabled: "Désactivé" };
-      $("usersList").innerHTML = list.length ? list.map(u => `<div class="user-row ${E(u.status)}"><div><b>${E(u.name)}</b><small>${E(u.email)}${u.role === "admin" ? " · administrateur" : ""}</small></div><span class="user-st">${lab[u.status] || E(u.status)}</span>${u.role === "admin" ? "" : u.status === "active"
+      $("usersList").innerHTML = list.length ? list.map(u => `<div class="user-row ${E(u.status)}"><div><b>${E(u.name)}</b><small>${E(u.email)}${u.role === "admin" ? " · administrateur" : ""}</small></div><span class="user-st">${lab[u.status] || E(u.status)}</span><button class="btn ghost sm" data-rename="${E(u.uid)}" data-name="${E(u.name)}">Grade</button>${u.role === "admin" ? "<span></span>" : u.status === "active"
         ? `<button class="btn danger sm" data-user="${E(u.uid)}" data-status="disabled" data-name="${E(u.name)}">Désactiver</button>`
         : `<button class="btn sm" data-user="${E(u.uid)}" data-status="active" data-was="${E(u.status)}" data-name="${E(u.name)}">${u.status === "pending" ? "Valider" : "Réactiver"}</button>`}</div>`).join("")
         : '<p class="muted">Aucun utilisateur.</p>';

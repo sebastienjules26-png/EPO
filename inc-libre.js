@@ -54,6 +54,8 @@
         const ref = db.collection(COLL).doc(id);
         try {
           if (q.deleted) await ref.delete(); else await ref.set(q.record);
+          // copie locale à jour tout de suite (sans attendre le retour du serveur)
+          server = server.filter(r => r.id !== id); if (!q.deleted) server.push(q.record); save("cache", server);
           delete queue[id]; save("queue", queue);
         } catch (e) { say("Envoi impossible (" + (e.code || e.message) + ") : l'évaluation reste sur cet appareil et repartira plus tard.", "warning"); break; }
       }
@@ -76,7 +78,7 @@
     <div class="il-eval" id="il-${t}-eval">
       <div class="card"><div class="card-h"><span>Évaluation ${LABEL[t]}</span><span class="il-editing" id="il-${t}-editing" hidden>Correction d'une évaluation enregistrée</span></div>
         <p class="il-session" id="il-${t}-session"></p>
-        <div class="fld"><label for="il-${t}-evaluator">Évaluateur BOI</label><input type="text" id="il-${t}-evaluator" placeholder="ex : SGT DUPONT" autocomplete="off"></div>
+        <div class="fld"><label for="il-${t}-evaluator">Évaluateur</label><input type="text" id="il-${t}-evaluator" placeholder="ex : SGT DUPONT" autocomplete="off"></div>
       </div>
       <div class="card"><h2>Manœuvrant</h2>
         <div class="fld"><label for="il-${t}-name">Grade & nom</label><input type="text" id="il-${t}-name" placeholder="ex : CPL MARTIN" autocomplete="off"></div>
@@ -93,10 +95,10 @@
         <div class="card il-w"><h2>Points à améliorer</h2><textarea id="il-${t}-faibles" rows="5" placeholder="Un point par ligne"></textarea></div>
       </div>
       <p class="ss-error" id="il-${t}-error" role="status"></p>
-      <div class="il-actions"><button type="button" class="btn ghost" data-il-cancel="${t}" id="il-${t}-cancel">Annuler l’évaluation</button><button type="button" class="btn red block" data-il-save="${t}">Enregistrer l'évaluation ${LABEL[t]}</button></div>
+      <div class="il-actions"><div class="il-barnote" id="il-${t}-barnote"></div><button type="button" class="btn ghost" data-il-cancel="${t}" id="il-${t}-cancel">Annuler l’évaluation</button><button type="button" class="btn red block" data-il-save="${t}">Enregistrer l'évaluation ${LABEL[t]}</button></div>
     </div>
     <div class="il-track" id="il-${t}-track" hidden>
-      <div class="card"><div class="card-h"><span>Évaluations ${LABEL[t]} enregistrées</span></div>
+      <div class="card"><div class="card-h"><span>Évaluations enregistrées</span></div>
         <div id="il-${t}-day"></div>
         <div class="tools"><select id="il-${t}-sort" aria-label="Classer ou filtrer"><option value="chronoAsc">Plus ancien → plus récent</option><option value="chronoDesc">Plus récent → plus ancien</option><option value="scoreDesc">Note 20 → 0</option><option value="scoreAsc">Note 0 → 20</option><option value="nameAsc">Nom A → Z</option><option value="nameDesc">Nom Z → A</option><option value="yearsDesc">Ancienneté ↓</option><option value="yearsAsc">Ancienneté ↑</option><option value="ancDesc">Ancienneté fonction ↓</option><option value="ancAsc">Ancienneté fonction ↑</option><option value="gradeDesc">Grade ↓</option><option value="gradeAsc">Grade ↑</option></select><input type="search" id="il-${t}-q" placeholder="Rechercher nom, CS, évaluateur…" aria-label="Rechercher"></div>
         <div class="sv-list" id="il-${t}-list"></div>
@@ -116,11 +118,16 @@
     F(t, "evaluator").value = (window.EPO_USER && window.EPO_USER.name) || d.evaluator || ""; F(t, "name").value = d.name || "";     F(t, "years").value = d.years ?? ""; F(t, "months").value = d.months ?? ""; F(t, "ancY").value = d.ancY ?? ""; F(t, "ancM").value = d.ancM ?? ""; F(t, "score").value = d.score ?? "";
     F(t, "forts").value = d.forts || ""; F(t, "faibles").value = d.faibles || "";
   }
+  function barNote(t) {
+    const el = F(t, "barnote"); if (!el) return;
+    const s = parseFloat(String(F(t, "score").value).replace(",", ".")), nm = upper(F(t, "name").value);
+    el.innerHTML = `<small>${E(nm || "Manœuvrant")}</small><b>${isFinite(s) ? s.toFixed(1).replace(".", ",") : "—"}</b><i>/20</i>`;
+  }
   function session(t) {
     const r = editing[t] && all().find(x => x.id === editing[t]);
     const m = M(), d = r ? r.date : m.date, c = r ? r.cs : m.cs;
     F(t, "session").innerHTML = `${r ? "Session de l'évaluation corrigée" : "Session de l'accueil"} : <b>${E(fmtD(d) || "date à choisir")}</b> · <b>${E(c || "CS à choisir dans l'accueil")}</b>`;
-    F(t, "editing").hidden = !r; F(t, "cancel").textContent = r ? "Annuler la modification" : "Annuler l’évaluation";
+    barNote(t); F(t, "editing").hidden = !r; F(t, "cancel").textContent = r ? "Annuler la modification" : "Annuler l’évaluation";
   }
   function autoJunior(t, field) {
     // plus de case « < 1 an » : on complète seulement « Ans » à 0 quand seuls les mois sont saisis
@@ -252,6 +259,7 @@
         if (id === `il-${t}-years` || id === `il-${t}-months`) autoJunior(t, "years");
                 if (id === `il-${t}-q` || id === `il-${t}-sort`) { renderTrack(t); return; }
         if (!editing[t] && id.startsWith(`il-${t}-`) && F(t, "eval").contains(e.target)) save(draftKey(t), readForm(t));
+        barNote(t);
       });
       host.addEventListener("change", e => { if (e.target.id === `il-${t}-sort`) renderTrack(t); });
       session(t); renderTrack(t);

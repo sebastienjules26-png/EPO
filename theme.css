@@ -368,3 +368,86 @@ body.auth-locked{overflow:hidden}
 .user-row.pending .user-st{background:rgba(201,154,59,.2);color:#7a5a17}
 .user-row.disabled{opacity:.7}.user-row.disabled .user-st{background:rgba(216,38,47,.12);color:var(--rouge-d)}
 @media(max-width:600px){.user-row{grid-template-columns:1fr auto}.user-row .btn{grid-column:1/-1}}
+
+/* ==========================================================================
+   Finition : cohérence entre onglets, mobile, fluidité
+   ========================================================================== */
+/* Fluidité : le flou d'arrière-plan est coûteux sur tablette. Il est gardé pour l'en-tête, le menu et les barres ;
+   les cartes passent en blanc presque opaque (même rendu, sans recalcul à chaque défilement). */
+.card,.home-bottom,.guide-card,.ss-member,.ss-person-tab,.person,.qbox,.subtabs,.ss-localnav,.editbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.card,.home-bottom,.guide-card{background:rgba(255,255,255,.9)!important}
+/* Fond fixe sans « background-attachment:fixed » (très lent sur mobile) */
+body{background:transparent!important}
+html{background:#eef2f8}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 640px at -6% -8%,rgba(216,38,47,.22),transparent 60%),radial-gradient(1000px 720px at 106% 110%,rgba(11,78,162,.26),transparent 60%),radial-gradient(760px 520px at 78% -4%,rgba(201,154,59,.16),transparent 68%),radial-gradient(700px 600px at 30% 105%,rgba(47,116,208,.12),transparent 70%),linear-gradient(180deg,#f3f5fa,#e6ecf5)}
+.card,.sv-card,.btn,.tab{will-change:auto}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Même barre d'action flottante partout (MDR, SSUAP, CT1, CGI, OGC, Transmissions) */
+.scorebar{left:calc(236px + 28px)!important;right:28px!important;bottom:14px!important;border-radius:20px!important;border:1px solid rgba(255,255,255,.1)!important;padding:12px 14px!important}
+.ss-savebar,.il-actions{border-radius:20px!important}
+.il-actions{position:sticky;bottom:14px;z-index:35;display:flex;align-items:center;gap:10px;padding:12px 14px;margin:6px 0 30px;background:rgba(11,29,51,.88);color:#fff;border:1px solid rgba(255,255,255,.1);box-shadow:0 -12px 30px -16px rgba(11,29,51,.6);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3)}
+.il-actions .btn.ghost{background:rgba(255,255,255,.1)!important;color:#fff!important;border-color:rgba(255,255,255,.22)!important}
+.il-actions .btn.block{flex:0 0 auto!important;width:auto!important}
+.il-barnote{flex:1;display:inline-flex;align-items:baseline;gap:8px;min-width:0}
+.il-barnote small{font-size:12px;font-weight:600;color:#e7edf6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.il-barnote b{font-family:var(--head);font-size:26px;line-height:1;color:#fff}
+.il-barnote i{font-style:normal;font-size:12px;color:#c9d4e3}
+@media(max-width:1100px){.scorebar{left:calc(210px + 20px)!important;right:20px!important}}
+@media(max-width:760px){
+  .scorebar{left:8px!important;right:8px!important;bottom:8px!important;flex-wrap:wrap}
+  .il-actions{flex-wrap:wrap;bottom:8px;padding:10px}
+  .il-barnote{flex:1 1 100%}
+  .il-actions .btn{flex:1 1 0!important}
+}
+/* Champs évaluateur verrouillés (compte connecté) */
+input[readonly]#evaluator,#ss-evaluator[readonly],[id$="-evaluator"][readonly]{background:rgba(11,78,162,.06)!important;color:var(--nuit)!important;font-weight:700;cursor:default}
+/* SSUAP : même disposition que les autres onglets */
+.ss-meta{grid-template-columns:1fr!important}
+#ss-count{display:none}
+.ss-empty{padding:26px 18px;text-align:center;border:1px dashed rgba(11,78,162,.25);border-radius:16px;background:linear-gradient(135deg,rgba(47,116,208,.05),rgba(201,154,59,.05))}
+.ss-empty b{font-family:var(--head);font-size:18px;color:var(--nuit)}
+.ss-empty p{margin:6px 0 0;color:var(--mute);font-size:13px}
+#tbody td{padding:0!important}
+
+/* ---------- Téléphone : en-tête compact, voyant toujours visible, menu en 4 colonnes ---------- */
+@media(max-width:760px){
+  header{display:flex!important;align-items:center;gap:10px;height:auto!important;min-height:62px;padding:8px 12px!important}
+  .brand-crest{height:38px!important;width:auto}
+  .brand-copy{flex:1;min-width:0}
+  header h1{font-size:16px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  header p{display:none!important}
+  .user-chip{position:static!important;transform:none!important;margin:0!important;padding:5px 9px!important;flex:none;order:2}
+  .user-chip span{max-width:92px;font-size:11px!important}
+  .user-chip small{font-size:9px}
+  /* voyant de connexion : pastille seule, jamais coupée (l'état reste lisible au toucher et pour les lecteurs d'écran) */
+  #sync{order:3;position:static!important;flex:none;width:30px;height:30px;padding:0!important;margin:0!important;max-width:none!important;font-size:0!important;justify-content:center;border-radius:50%!important}
+  #sync::before{width:11px!important;height:11px!important;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
+  nav.tabs{top:62px!important;display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px!important;padding:6px!important;overflow:visible!important}
+  nav.tabs .tab{flex-direction:column;justify-content:center;gap:3px!important;min-height:54px;padding:6px 2px!important;font-size:10.5px!important;text-align:center;white-space:nowrap}
+  nav.tabs .tab .nav-icon{width:auto;font-size:18px;margin:0}
+  nav.tabs .tab.on{box-shadow:inset 0 -3px var(--laiton)!important}
+  main{padding:18px 12px 110px!important}
+  .page-intro h2{font-size:28px!important}
+  .il-grid{gap:0}
+}
+/* Mon compte */
+.user-menu{position:fixed;top:78px;right:16px;z-index:200;width:min(320px,calc(100vw - 24px));padding:16px;border-radius:18px;background:rgba(255,255,255,.97);border:1px solid rgba(20,38,61,.12);box-shadow:0 24px 60px -20px rgba(11,29,51,.45)}
+.user-menu[hidden]{display:none}
+.user-menu form{display:flex;flex-direction:column;gap:8px}
+.user-menu b{font-family:var(--head);font-size:18px;color:var(--nuit)}
+.user-menu small{color:var(--mute);margin-top:-6px}
+.user-menu label{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.user-menu p{margin:0;font-size:12px;color:var(--mute)}
+.user-menu .row{display:flex;gap:8px}
+.user-row{grid-template-columns:1fr auto auto auto!important}
+@media(max-width:760px){.user-menu{top:66px;right:8px}}
+@media(max-width:760px){
+  .il-actions{flex-direction:row!important;align-items:center!important}
+  .il-barnote{order:0}
+  .il-actions .btn.ghost{order:1}.il-actions .btn.block{order:2}
+  .scorebar #barTxt{flex:1 1 100%}
+  .scorebar .btn{flex:1 1 0;max-width:none!important;font-size:11px!important;min-height:42px}
+}
