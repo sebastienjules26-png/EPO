@@ -244,21 +244,30 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
         <span>📝 Évaluation en cours, non enregistrée : <span id="resumeInfo"></span></span>
         <span class="row" style="flex:none"><button class="btn sky" id="btnResume">▶ Reprendre</button><button class="btn ghost" id="btnDiscard">Abandonner</button></span>
       </div>
+    <div class="editbar" id="editbar" role="status">
+      <span>✏️ Modification d'une évaluation existante : <span id="editInfo"></span><br><small>L'enregistrement la remplace, rien n'est ajouté au tableau.</small></span>
+      <button class="btn ghost sm" id="btnCancelEdit">Annuler la modification</button>
+      <div class="emeta">
+        <div><label for="eDate">Date</label><input type="date" id="eDate"></div>
+        <div><label for="eCS">CS</label><select id="eCS" class="cs-select"></select></div>
+        <div><label for="eEval">Évaluateur</label><input type="text" id="eEval"></div>
+      </div>
+    </div>
       <div class="card">
         <h2 id="idTitle">Les personnels à évaluer</h2>
-        <div class="fld"><label for="evaluator">Évaluateur BOI</label><input type="text" id="evaluator" placeholder="ex : SGT DUPONT"></div>
-        <div class="fld"><label class="chk" style="font-size:.85rem"><input type="checkbox" id="solo"> Évaluer un seul personnel (pas de binôme)</label></div>
+        <div class="fld" id="evalFld"><label for="evaluator">Évaluateur BOI</label><input type="text" id="evaluator" placeholder="ex : SGT DUPONT"></div>
+        <div class="fld" id="soloFld"><label class="chk" style="font-size:.85rem"><input type="checkbox" id="solo"> Évaluer un seul personnel (pas de binôme)</label></div>
         <div class="grid2" id="idGrid">
           <div id="idCE"></div>
           <div id="idSVT"></div>
         </div>
       </div>
-      <div class="card">
-        <h2>Famille de manœuvre</h2>
-        <div class="fld"><label for="family">Famille (manœuvre tirée au sort)</label>
-          <select id="family" class="bigselect"><option>INCENDIE</option><option>NRBC</option></select></div>
-        <button class="btn red block" id="btnStart">Démarrer l’évaluation →</button>
-      </div>
+    <div class="card">
+      <div class="card-h"><span>Grille d'évaluation · MDR</span><span id="famBadge" class="ce-b" style="background:var(--navy);color:#fff"></span></div>
+      <div class="fld"><label for="maneuver">Manœuvre évaluée</label><select id="maneuver" class="bigselect"></select></div>
+      <div class="lock" id="lockNote" hidden>🔒 Ancienne évaluation enregistrée sans le détail des notes : les notes restent celles d'origine et ne sont pas modifiables. Noms, anciennetés, remarques, date, CS et évaluateur peuvent être corrigés.</div>
+      <div class="grid2" id="grid"></div>
+    </div>
 
 
     </div>
@@ -324,22 +333,6 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
 
   <!-- ÉVALUATION -->
   <section class="page" id="p-EVAL">
-    <button class="btn grey noprint" id="btnBack" style="margin-bottom:12px">← Retour à la préparation</button>
-    <div class="editbar" id="editbar" role="status">
-      <span>✏️ Modification d'une évaluation existante : <span id="editInfo"></span><br><small>L'enregistrement la remplace, rien n'est ajouté au tableau.</small></span>
-      <button class="btn ghost sm" id="btnCancelEdit">Annuler la modification</button>
-      <div class="emeta">
-        <div><label for="eDate">Date</label><input type="date" id="eDate"></div>
-        <div><label for="eCS">CS</label><select id="eCS" class="cs-select"></select></div>
-        <div><label for="eEval">Évaluateur</label><input type="text" id="eEval"></div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="card-h"><span>Grille d'évaluation · MDR</span><span id="famBadge" class="ce-b" style="background:var(--navy);color:#fff"></span></div>
-      <div class="fld"><label for="maneuver">Manœuvre (modifiable)</label><select id="maneuver" class="bigselect"></select></div>
-      <div class="lock" id="lockNote" hidden>🔒 Ancienne évaluation enregistrée sans le détail des notes : les notes restent celles d'origine et ne sont pas modifiables. Noms, anciennetés, remarques, date, CS et évaluateur peuvent être corrigés.</div>
-      <div class="grid2" id="grid"></div>
-    </div>
   </section>
 
   <!-- BILAN -->
@@ -350,6 +343,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
 
 <div class="scorebar" id="bar">
   <div id="barTxt"></div>
+  <button class="btn ghost" id="btnBarCancel" hidden>Annuler la modification</button>
   <button class="btn green" id="btnSave">ENREGISTRER & VOIR LE BILAN ✓</button>
 </div>
 
@@ -381,6 +375,7 @@ function showSection(s) {
   document.querySelectorAll(".section-tab").forEach(b => { const on = b.dataset.section === s; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
   document.querySelectorAll("#p-INC > .section-panel").forEach(p => { p.hidden = p.id !== "inc-sec-" + s; });
   try { localStorage.setItem("epo_inc_section", s); } catch (e) {}
+  if (typeof syncBar === "function") syncBar();
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".section-tab"); if (b) showSection(b.dataset.section); });
 document.addEventListener("DOMContentLoaded", () => { let s = "MDR"; try { s = localStorage.getItem("epo_inc_section") || "MDR"; } catch (e) {} if (document.getElementById("inc-sec-" + s)) showSection(s); });
@@ -2481,7 +2476,7 @@ function showPage(id) {
 function showTab(t) {
   const legacyFollow = t === "SUIVI"; if (legacyFollow) t = "INC";
   // Quitter la grille pendant une modification = l'annuler (avec confirmation) ; une nouvelle évaluation reste en cours
-  if (F.editingId != null && $("p-EVAL").classList.contains("on")) {
+  if (F.editingId != null && t !== "INC") {
     if (!confirm("Quitter la modification en cours ?\n\nLes changements non enregistrés seront perdus. L'évaluation d'origine reste inchangée.")) {
       document.querySelectorAll(".tab").forEach(b => b.classList.remove("on")); return;
     }
@@ -2489,22 +2484,24 @@ function showTab(t) {
   }
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
   showPage(t); setBar(false); lsSet(KEY.page, t);
-  if (SUBTABS[t]) showSub(t, legacyFollow ? "SUIVI" : (lsGet(KEY.sub + t) || SUB_DEFAULT[t]));
+  if (SUBTABS[t]) showSub(t, legacyFollow ? "SUIVI" : (F.editingId != null && t === "INC" ? "MDR" : (lsGet(KEY.sub + t) || SUB_DEFAULT[t])));
   refreshResume();
 }
 function showSub(p, s) {
   if (!SUBTABS[p].includes(s)) s = SUB_DEFAULT[p];
   document.querySelectorAll("#subs-" + p + " .subtab").forEach(b => b.classList.toggle("on", b.dataset.sub === s));
   document.querySelectorAll("#p-" + p + " .sub").forEach(x => x.classList.toggle("on", x.id === "s-" + p + "-" + s));
-  lsSet(KEY.sub + p, s); setBar(false);
+  lsSet(KEY.sub + p, s);
+  if (p === "INC" && s === "MDR" && F.editingId == null && !F.open) { ensureOpen(); SLOTS.forEach(syncIdentity); applySolo(); buildGrid(); updateEditBar(); }
+  syncBar();
 }
-function goMDR() { showSection("MDR"); document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === "INC")); showPage("INC"); showSub("INC", "MDR"); setBar(false); lsSet(KEY.page, "INC"); refreshResume(); }
+function goMDR() { showSection("MDR"); document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === "INC")); showPage("INC"); showSub("INC", "MDR"); lsSet(KEY.page, "INC"); refreshResume(); }
 
 /* Bandeau « évaluation en cours » sur la page MDR */
 const evalLabel = () => [F.p.CE.name || "?", F.solo ? "" : (F.p.SVT.name || "?")].filter(Boolean).map(up).join(" / ");
 function refreshResume() {
-  const on = F.open && F.editingId == null && !$("p-EVAL").classList.contains("on");
-  $("resume").hidden = !on;
+  const on = F.open && F.editingId == null && !!F.maneuver;
+  $("resume").hidden = true;
   $("homeDraft").hidden = !on;
   if (on) $("resumeInfo").textContent = evalLabel() + (F.maneuver ? " · " + F.maneuver : "");
 }
@@ -2566,7 +2563,8 @@ function onIdentityInput(e) {
       }
     }
   }
-  if (f === "fonction") { if (enforceQuestionLevel(slot)) saveFormSoon(); syncIdentity(slot); if ($("p-EVAL").classList.contains("on")) { buildGrid(); } }
+  if (f === "name") { const w = document.querySelector(`#grid .person[data-slot="${slot}"] .who`); if (w) w.textContent = up(P.name) || "Non renseigné"; if (F.editingId != null) updateEditInfo(); }
+  if (f === "fonction") { if (enforceQuestionLevel(slot)) saveFormSoon(); syncIdentity(slot); if (F.open || F.editingId != null) { buildGrid(); } }
   saveFormSoon();
 }
 
@@ -2598,12 +2596,12 @@ function enforceQuestionLevel(slot) {
   return n;
 }
 
+// Plus de tirage au sort : la manœuvre se choisit dans la liste (INCENDIE et NRBC sur le même écran)
 function resetEvaluation() {
-  const theme = F.family = $("family").value;
-  const list = MANEUVERS[theme];
-  F.maneuver = pick(list);
-  drawAll(true);
+  F.maneuver = ""; F.family = "";
+  SLOTS.forEach(s => Object.assign(F.p[s], { cats: {}, qScores: [], questions: [], matName: "", matScores: [0, 0, 0, 0, 0], elim: false, com: "", noQ3: false }));
 }
+function ensureOpen() { if (!F.open && F.editingId == null) { resetEvaluation(); F.open = true; F.seen = {}; openSecs = {}; saveForm(); } }
 /* Tire questions et matériels (opposés au thème de la manœuvre) ; reset = remet aussi les notes à zéro */
 function drawAll(reset) {
   const th = opposite(themeOf(F.maneuver));
@@ -2664,6 +2662,13 @@ function personHTML(slot) {
 }
 function buildGrid() {
   const act = activeSlots();
+  if (!F.maneuver) {
+    refreshEvalHeader();
+    $("grid").className = ""; $("grid").style.maxWidth = "";
+    $("grid").innerHTML = '<p class="muted grid-empty">Choisissez la manœuvre évaluée pour afficher la grille de notation.</p>';
+    $("barTxt").innerHTML = "<div>Choisissez la manœuvre évaluée</div>";
+    return;
+  }
   $("grid").className = act.length === 1 ? "" : "grid2";
   $("grid").style.maxWidth = act.length === 1 ? "560px" : "";
   $("grid").innerHTML = act.map(s => personHTML(s)).join("");
@@ -2674,10 +2679,12 @@ function buildGrid() {
   recalc();
 }
 function refreshEvalHeader() {
-  const sel = $("maneuver"), list = MANEUVERS[themeOf(F.maneuver)];
-  sel.innerHTML = list.map(m => `<option>${esc(m)}</option>`).join("");
-  sel.value = F.maneuver;
-  $("famBadge").textContent = "FAMILLE : " + themeOf(F.maneuver);
+  const sel = $("maneuver");
+  sel.innerHTML = '<option value="">Choisir la manœuvre…</option>' + Object.keys(MANEUVERS).map(f => `<optgroup label="${esc(f)}">${MANEUVERS[f].map(m => `<option>${esc(m)}</option>`).join("")}</optgroup>`).join("");
+  sel.value = F.maneuver || "";
+  $("famBadge").textContent = F.maneuver ? "FAMILLE : " + themeOf(F.maneuver) : "";
+  $("famBadge").hidden = !F.maneuver;
+  if (!F.maneuver) return;
   const e = elimConfig(F.maneuver);
   activeSlots().forEach(s => {
     const box = document.querySelector(`#grid .person[data-slot="${s}"]`);
@@ -2785,13 +2792,19 @@ function startEvaluation() {
 }
 function openEval(keepSections) {
   if (!keepSections) openSecs = {};
-  SLOTS.forEach(syncIdentity);
+  SLOTS.forEach(syncIdentity); applySolo();
   buildGrid(); updateEditBar();
-  showPage("EVAL"); setBar(true); lsSet(KEY.page, "EVAL"); saveForm(); refreshResume();
+  showSection("MDR"); document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === "INC"));
+  showPage("INC"); showSub("INC", "MDR"); lsSet(KEY.page, "EVAL"); saveForm(); refreshResume();
 }
+// La barre de notes s'affiche seulement sur Incendie > MDR > Évaluation
+function mdrEvalVisible() { const s = $("s-INC-MDR"), p = $("inc-sec-MDR"); return !!(s && s.classList.contains("on") && p && !p.hidden && $("p-INC").classList.contains("on")); }
+function syncBar() { setBar(mdrEvalVisible() && (F.open || F.editingId != null)); }
 function updateEditBar() {
   const on = F.editingId != null;
   $("editbar").style.display = on ? "flex" : "none";
+  $("btnBarCancel").hidden = !on; $("evalFld").hidden = on; $("soloFld").hidden = on;
+  $("idTitle").textContent = on ? "Personnels évalués (modifiables)" : (F.solo ? "Personnel évalué" : "Binôme évalué");
   $("btnSave").textContent = on ? "ENREGISTRER LES MODIFICATIONS ✓" : "ENREGISTRER & VOIR LE BILAN ✓";
   $("lockNote").hidden = !(on && F.scoresLocked);
   if (on) {
@@ -2803,12 +2816,13 @@ function updateEditBar() {
 function updateEditInfo() { if (F.editMeta) $("editInfo").textContent = [fmtDate(F.editMeta.date), F.p.CE.name, F.solo ? "" : F.p.SVT.name].filter(Boolean).join(" · "); }
 function leaveEvaluation() { if (F.editingId != null) return cancelEdit(); saveForm(); goMDR(); }
 function cancelEdit() {
-  if (!confirm("Annuler la modification ?\n\nLes changements non enregistrés seront perdus ; l'évaluation d'origine reste inchangée.")) return;
-  endEdit(); goMDR();
+  if (!confirm("Annuler la modification ?\n\nTous les changements faits depuis « Modifier » sont abandonnés : la dernière version enregistrée de l'évaluation est conservée.")) return;
+  endEdit(); showSub("INC", "SUIVI"); toast("Modification annulée : la dernière version enregistrée est conservée.", "info");
 }
 function endEdit() {
   // Fin de modification : la carte MDR (binôme saisi avant la modification) est remise ; la session n'a pas été touchée
   F.editingId = null; F.editMeta = null; F.editOrig = null; F.scoresLocked = false;
+  F.open = false; F.maneuver = ""; F.family = "";
   F.p = { CE: emptyPerson("CE"), SVT: emptyPerson("SVT") };
   if (F.editBackup) {
     const b = F.editBackup;
@@ -2888,6 +2902,7 @@ function fieldLabel(k) {
 }
 function saveAndShow() {
   const isEdit = F.editingId != null;
+  if (!F.maneuver) { toast("Choisissez la manœuvre évaluée avant d'enregistrer.", "warning", 5000); $("maneuver").focus(); return; }
   const M = (isEdit && F.editMeta) ? F.editMeta : meta;
   const miss = [];
   if (!M.date) miss.push("la date"); if (!String(M.cs || "").trim()) miss.push("le CS"); if (!String(M.evaluator || "").trim()) miss.push("l'évaluateur");
@@ -2967,7 +2982,7 @@ function editRecord(id) {
   F.editMeta = { date: r.date || "", cs: up(r.cs), evaluator: up(r.evaluator) };
   F.scoresLocked = !slotsOf(r).every(s => r["catScores" + s] && Array.isArray(r["qScores" + s]) && Array.isArray(r["matScores" + s]));
   F.seen = {};
-  F.maneuver = r.maneuverFull; F.family = themeOf(r.maneuverFull); $("family").value = F.family;
+  F.maneuver = r.maneuverFull; F.family = themeOf(r.maneuverFull);
   SLOTS.forEach(s => {
     const f = normFn(r["fonction" + s], s);
     const P = emptyPerson(s);
@@ -3084,13 +3099,7 @@ function renderTable() {
           </div>
           ${it.junior || it.elim || it.pending ? `<div class="sv-flags">${it.junior ? '<span class="jr">&lt; 1 an</span>' : ""}${it.elim ? '<span class="bad">Faute éliminatoire</span>' : ""}${it.pending ? '<span class="wait">En attente d’envoi</span>' : ""}</div>` : ""}
           <div class="sv-full"><div><h4>Tous les points forts</h4><ul>${full(it.forts)}</ul></div><div><h4>Tous les points à travailler</h4><ul>${full(it.faibles)}</ul></div></div>
-          <details class="quick-corrections"><summary>Corriger les informations du personnel</summary><p>Chaque modification est enregistrée automatiquement.</p><div class="correction-grid">
-            <label>Grade et nom<input type="text" class="cell name" value="${esc(it.name)}" data-act="name" aria-label="Grade et nom"></label>
-            <label>Fonction${sel}</label>
-            <div><span>Ancienneté générale</span><div class="sen-inputs">${numIn("years", it.yY, 40, "Ancienneté (ans)")} ans ${numIn("months", it.yM, 11, "Ancienneté (mois)")} mois</div></div>
-            ${it.role === "CE" ? `<div><span>Ancienneté CE</span><div class="sen-inputs">${numIn("anc", it.aY, 40, "Ancienneté CE (ans)")} ans ${numIn("ancMonths", it.aM, 11, "Ancienneté CE (mois)")} mois</div></div>` : ""}
-          </div></details>
-          <div class="sv-actions"><button class="btn sm result-bilan" data-do="recap">Voir le bilan</button><button class="btn ghost sm" data-person-history="${esc(it.name)}">Toutes les notes de cet évalué</button><button class="btn ghost sm" data-do="edit">Modifier l’évaluation</button><button class="btn danger sm" data-do="del">Supprimer</button></div>
+          <div class="sv-actions"><button class="btn sm result-bilan" data-do="recap">Voir le bilan</button><button class="btn ghost sm" data-person-history="${esc(it.name)}">Toutes les notes de cet évalué</button><button class="btn ghost sm" data-do="edit">Modifier</button><button class="btn danger sm" data-do="del">Supprimer</button></div>
         </div></details>
       </article></td></tr>`;
   }).join("");
@@ -3410,11 +3419,8 @@ function wire() {
   $("sDate").addEventListener("change", e => { if (!e.target.value) { e.target.value = meta.date; return; } meta.date = e.target.value; EPODay.changed(); });
   $("sCS").addEventListener("change", e => { meta.cs = e.target.value; EPODay.allCs = false; EPODay.changed(); });
   $("evaluator").addEventListener("input", e => { meta.evaluator = up(e.target.value); saveFormSoon(); });
-  $("family").addEventListener("change", () => { F.family = $("family").value; saveFormSoon(); });
-  $("solo").addEventListener("change", e => { F.solo = e.target.checked; applySolo(); saveMeta(); });
-  $("btnStart").onclick = startEvaluation;
-  $("btnBack").onclick = leaveEvaluation;
-  $("btnCancelEdit").onclick = cancelEdit;
+  $("solo").addEventListener("change", e => { F.solo = e.target.checked; applySolo(); saveMeta(); if (F.open || F.editingId != null) buildGrid(); saveFormSoon(); });
+  $("btnCancelEdit").onclick = cancelEdit; $("btnBarCancel").onclick = cancelEdit;
   $("btnSave").onclick = saveAndShow;
   // grille
   $("grid").addEventListener("input", onGridInput);
@@ -3424,7 +3430,9 @@ function wire() {
   $("maneuver").addEventListener("change", () => {
     // même famille : questions et matériel déjà tirés (et notés) sont conservés ; faute éliminatoire décochée si elle change
     const nv = $("maneuver").value, before = elimConfig(F.maneuver).text;
-    if (themeOf(nv) !== themeOf(F.maneuver)) { F.maneuver = nv; drawAll(false); }
+    if (!nv) { $("maneuver").value = F.maneuver || ""; return; }
+    if (!F.maneuver) { F.maneuver = nv; F.family = themeOf(nv); drawAll(true); }
+    else if (themeOf(nv) !== themeOf(F.maneuver)) { F.maneuver = nv; F.family = themeOf(nv); drawAll(false); }
     else { F.maneuver = nv; if (elimConfig(nv).text !== before) SLOTS.forEach(s => { F.p[s].elim = false; }); }
     buildGrid(); saveFormSoon();
   });
