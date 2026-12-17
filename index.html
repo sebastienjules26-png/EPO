@@ -356,6 +356,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
   <button class="btn green" id="btnSave">ENREGISTRER & VOIR LE BILAN ✓</button>
 </div>
 
+<script src="./points-court.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2965,7 +2966,8 @@ const rowClass = (it, best) => {
   if (it.score === best && it.score >= 14 && it.raw > 12) return "best";
   return "";
 };
-const ptsList = l => (!l || !l.length) ? "<li>—</li>" : l.map(x => `<li>${esc(up(x))}</li>`).join("");
+// points forts / à travailler : version courte (« Mise en place de l'ARI ») dans les bilans
+const ptsList = l => (!l || !l.length) ? "<li>—</li>" : l.map(x => `<li>${esc(window.EPOPoints ? EPOPoints.short(x) : up(x))}</li>`).join("");
 
 function renderTable() {
   window.dispatchEvent(new Event("epo:inc-updated"));
@@ -2998,18 +3000,24 @@ function renderTable() {
     const id = esc(it.id), sl = it.slot;
     const sel = `<select class="cell ${it.role === "CE" ? "ce-b" : "sv-b"}" data-act="fonction" aria-label="Fonction"><option value="CE"${it.role === "CE" ? " selected" : ""}>CE</option><option value="SVT"${it.role === "SVT" ? " selected" : ""}>Servant</option></select>`;
     const numIn = (f, v, mx, lbl, cls) => `<input type="number" class="cell n ${cls || ""}" min="0" max="${mx}" step="1" value="${esc(v)}" data-act="${f}" aria-label="${lbl}">`;
+    // Suivi : seulement grade + nom, note et 2 à 3 points courts ; tout le reste sous « Détails »
+    const sen = it.years == null ? "Non renseignée" : `${it.yY} an${it.yY > 1 ? "s" : ""}${it.yM ? " " + it.yM + " mois" : ""}`;
+    const ancTxt = it.role === "CE" ? (it.anc == null ? "Non renseignée" : `${it.aY} an${it.aY > 1 ? "s" : ""}${it.aM ? " " + it.aM + " mois" : ""}`) : "";
+    const EP = window.EPOPoints || { short: x => String(x || ""), html: () => "" };
+    const full = arr => (arr || []).map(p => EP.short(p)).filter(Boolean).map(p => `<li>${esc(p)}</li>`).join("") || "<li>—</li>";
     return `<tr class="${rowClass(it, best)}" data-id="${id}" data-slot="${sl}"><td colspan="1">
-      <article class="result-item" aria-label="Évaluation de ${esc(it.name)}">
-        <div class="result-line">
-          <div class="result-person"><b>${esc(it.name || "Personnel non renseigné")}</b><span>${esc(it.cs)} · ${esc(fmtDate(it.date))}</span></div>
-          <div class="result-role"><span class="${it.role === "CE" ? "ce-b" : "sv-b"}">${it.role === "CE" ? "Chef d’équipe" : "Servant"}</span>${it.junior ? '<span class="jr">&lt; 1 an</span>' : ""}</div>
-          <div class="result-man">${esc(it.manShort || it.man)}</div>
-          <div class="result-score"><b>${it.score.toFixed(1)}</b><small>/20</small>${it.elim ? '<span class="el-y">Éliminatoire</span>' : ""}${it.pending ? '<span class="pend">En attente</span>' : ""}</div>
-          <button class="btn ghost sm result-bilan" data-do="recap">Voir le bilan</button>
-        </div>
-        <details class="result-details"><summary>Détails et actions</summary><div class="result-detail-body">
-          <p class="result-context"><b>Manœuvre :</b> ${esc(it.man)}<br><b>Évaluateur :</b> ${esc(it.evaluator || "Non renseigné")}</p>
-          <div class="result-points"><div><h4>Points forts</h4><ul>${ptsList(it.forts)}</ul></div><div><h4>À améliorer</h4><ul>${ptsList(it.faibles)}</ul></div></div>
+      <article class="sv-card ${rowClass(it, best)}" aria-label="Évaluation de ${esc(it.name)}">
+        <div class="sv-main"><div class="sv-name">${esc(it.name || "Personnel non renseigné")}</div><div class="sv-score"><b>${it.score.toFixed(1)}</b><small>/20</small></div></div>
+        ${EP.html(it.forts, it.faibles, 3)}
+        <details class="sv-more"><summary>Détails</summary><div class="sv-body">
+          <div class="sv-facts">
+            <div><span>Date</span><b>${esc(fmtDate(it.date))}</b></div><div><span>CS</span><b>${esc(it.cs)}</b></div>
+            <div><span>Fonction</span><b>${it.role === "CE" ? "Chef d’équipe" : "Servant"}</b></div><div><span>Évaluateur</span><b>${esc(it.evaluator || "Non renseigné")}</b></div>
+            <div><span>Ancienneté</span><b>${esc(sen)}</b></div>${ancTxt ? `<div><span>Ancienneté CE</span><b>${esc(ancTxt)}</b></div>` : ""}
+            <div style="grid-column:1/-1"><span>Manœuvre</span><b>${esc(it.man)}</b></div>
+          </div>
+          ${it.junior || it.elim || it.pending ? `<div class="sv-flags">${it.junior ? '<span class="jr">&lt; 1 an</span>' : ""}${it.elim ? '<span class="bad">Faute éliminatoire</span>' : ""}${it.pending ? '<span class="wait">En attente d’envoi</span>' : ""}</div>` : ""}
+          <div class="sv-full"><div><h4>Tous les points forts</h4><ul>${full(it.forts)}</ul></div><div><h4>Tous les points à travailler</h4><ul>${full(it.faibles)}</ul></div></div>
           ${it.com ? `<div class="result-comment"><b>Remarques</b><p>${esc(up(it.com))}</p></div>` : ""}
           <details class="quick-corrections"><summary>Corriger les informations du personnel</summary><p>Chaque modification est enregistrée automatiquement.</p><div class="correction-grid">
             <label>Grade et nom<input type="text" class="cell name" value="${esc(it.name)}" data-act="name" aria-label="Grade et nom"></label>
@@ -3017,7 +3025,7 @@ function renderTable() {
             <div><span>Ancienneté générale</span><div class="sen-inputs">${numIn("years", it.yY, 40, "Ancienneté (ans)")} ans ${numIn("months", it.yM, 11, "Ancienneté (mois)")} mois</div></div>
             ${it.role === "CE" ? `<div><span>Ancienneté CE</span><div class="sen-inputs">${numIn("anc", it.aY, 40, "Ancienneté CE (ans)")} ans ${numIn("ancMonths", it.aM, 11, "Ancienneté CE (mois)")} mois</div></div>` : ""}
           </div></details>
-          <div class="result-actions"><button class="btn ghost sm" data-person-history="${esc(it.name)}">Toutes les notes de cet évalué</button><button class="btn sm" data-do="edit">Modifier l’évaluation</button><button class="btn danger sm" data-do="del">Supprimer l’évaluation</button></div>
+          <div class="sv-actions"><button class="btn sm result-bilan" data-do="recap">Voir le bilan</button><button class="btn ghost sm" data-person-history="${esc(it.name)}">Toutes les notes de cet évalué</button><button class="btn ghost sm" data-do="edit">Modifier l’évaluation</button><button class="btn danger sm" data-do="del">Supprimer</button></div>
         </div></details>
       </article></td></tr>`;
   }).join("");
@@ -3236,8 +3244,8 @@ function showRecap(r) {
   const col = s => (s === "CE" ? "var(--red)" : "var(--navy)");
   const pts = s => `<div style="padding:12px;border-radius:10px;border:1px solid var(--line);background:${s === "CE" ? "#fffafa" : "#f8fafc"}">
     <div style="font-weight:800;color:${col(s)};margin-bottom:6px">SYNTHÈSE ${fn[s] === "CE" ? "CE" : "SERVANT (SVT)"}${sfx(s)}</div>
-    <div style="font-size:.8rem;font-weight:800;color:#065f46">3 points forts</div><ul class="pts" style="color:#047857">${ptsList(r["forts" + s])}</ul>
-    <div style="font-size:.8rem;font-weight:800;color:#991b1b;margin-top:8px">3 points faibles / axes de progrès</div><ul class="pts" style="color:#b91c1c">${ptsList(r["faibles" + s])}</ul>
+    <div style="font-size:.8rem;font-weight:800;color:#065f46">Points forts</div><ul class="pts" style="color:#047857">${ptsList(r["forts" + s])}</ul>
+    <div style="font-size:.8rem;font-weight:800;color:#991b1b;margin-top:8px">À travailler</div><ul class="pts" style="color:#b91c1c">${ptsList(r["faibles" + s])}</ul>
     <div style="font-size:.8rem;margin-top:8px;font-style:italic"><b>Remarques :</b> ${esc(up(r["com" + s]) || "AUCUNE REMARQUE.")}</div></div>`;
   const rowAnc = s => fn[s] === "CE" ? `<tr><th>Ancienneté CE${sfx(s)}</th><td>${esc(senTxt(r["yearsAnc" + s] === undefined ? 0 : r["yearsAnc" + s], r["monthsAnc" + s]))}</td></tr>` : "";
   const idRows = act.map(s => `<tr><th>${FN[fn[s]].titre}${sfx(s)}</th><td style="font-weight:800;color:${col(s)}">${name(s)}${badge(s)}</td></tr>${rowAnc(s)}
@@ -3429,6 +3437,7 @@ bootCloud();
 <script src="./ssuap.js"></script>
 <link rel="stylesheet" href="./pister.css">
 <link rel="stylesheet" href="./pister-book.css">
+<link rel="stylesheet" href="./suivi.css">
 <script src="./pister-core.js"></script>
 <script src="./vendor/fflate.js"></script>
 <script src="./pister-template.js"></script>

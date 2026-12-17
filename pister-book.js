@@ -201,6 +201,27 @@ function onParamsClick(e) {
    FEUILLES P, I, S, T, E, R
    ====================================================================== */
 const filters = {};
+/* Vue des feuilles : « suivi » (cartes courtes) ou « tableau » (saisie comme dans le classeur) */
+const VIEW_KEY = 'epo_pb_view';
+const sheetView = () => { try { return localStorage.getItem(VIEW_KEY) || 'suivi'; } catch { return 'suivi'; } };
+const EP = () => window.EPOPoints || { short: x => String(x || ''), list: a => [].concat(a || []).slice(0, 3), html: () => '' };
+function suiviCards(d, k, rows) {
+  const [, pf, vg] = d.thresholds, ep = EP();
+  return '<div class="sv-list">' + rows.map(r => {
+    const x = C.result(d, r), [st, cls] = statusLabel(x, r), g = x.score == null ? '' : x.score >= pf ? 'good' : x.score >= vg ? 'middle' : 'low';
+    const spec = d.roles.find(z => z.domain === k && z.name === r.role), mode = r.mode || spec?.mode || '';
+    const pts = k === 'P' ? (ep.list(r.strong, 3).length ? `<div class="pc-points"><ul class="pc-n">${ep.list(r.strong, 3).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '') : ep.html(r.strong, r.weak, 3);
+    const all = v => String(v || '').split('\n').map(t => t.trim()).filter(Boolean).map(t => `<li>${esc(t)}</li>`).join('') || '<li>—</li>';
+    const facts = k === 'P'
+      ? [['Ancienneté', r.junior ? 'Moins de 1 an' : 'Plus de 1 an'], ['Présence', r.presence || 'Présent'], ['Résultat', r.result === '' ? '—' : String(r.result)], ['Contrôle', st]]
+      : [['Fonction', r.role], ['Modalité', mode || '—'], ['Épreuve /20', r.exam == null ? '—' : f2(r.exam) + (r.grid ? ' (grille)' : '')], ['ILIAS /20', r.ilias == null ? '—' : f2(r.ilias)], ['Contrôle', st], ['Évaluateur', r.evaluator || '—']];
+    return `<article class="sv-card ${g}" data-row="${esc(r.id)}"><div class="sv-main"><div class="sv-name">${esc(r.name || 'Personnel à renseigner')}</div><div class="sv-score"><b>${x.score == null ? '—' : f2(x.score)}</b><small>/20</small></div></div>${pts}
+      <details class="sv-more"><summary>Détails</summary><div class="sv-body"><div class="sv-facts">${facts.map(([a, b]) => `<div><span>${a}</span><b>${esc(b)}</b></div>`).join('')}</div>
+      ${r.junior && k !== 'P' ? '<div class="sv-flags"><span class="jr">&lt; 1 an · hors moyenne</span></div>' : ''}
+      ${k === 'P' ? `<div class="sv-full"><div><h4>Observations</h4><ul>${all(r.strong)}</ul></div></div>` : `<div class="sv-full"><div><h4>Points forts</h4><ul>${all(r.strong)}</ul></div><div><h4>Points perfectibles</h4><ul>${all(r.weak)}</ul></div></div>`}
+      <div class="sv-actions"><button class="btn sm" data-pb-fiche="${esc(r.id)}">Modifier la fiche</button>${k !== 'P' && (mode === 'Épreuve' || mode === 'Épreuve + ILIAS') ? `<button class="btn ghost sm" data-pb-grid="${esc(r.id)}">${r.grid ? 'Revoir la grille' : 'Noter avec la grille'}</button>` : ''}<button class="btn danger sm" data-pb-del="${esc(r.id)}">Supprimer</button></div></div></details></article>`;
+  }).join('') + '</div>';
+}
 function headTable(d, k) {
   const s = C.summary(d), items = s.items.filter(r => r.domain === k);
   const avg = a => C.avg(a.filter(v => v != null && Number.isFinite(v)));
@@ -248,7 +269,7 @@ function renderSheet(k) {
   const s = C.summary(d), cat = s.categories.find(c => c.domain === k), q = C.norm(filters[k] || '');
   const rows = d.rows.filter(r => r.domain === k), shown = rows.filter(r => !q || C.norm(r.name + ' ' + r.role + ' ' + r.strong + ' ' + r.weak).includes(q));
   const names = [...new Set(d.rows.map(r => r.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
-  const lvl = levelOf(d, cat.score);
+  const lvl = levelOf(d, cat.score), view = sheetView();
   const cols = k === 'P' ? ['Personnel', 'Ancienneté', 'Présence', 'Résultat', 'Note /20', 'Retenue /20', 'Contrôle', 'Observations individuelles', '']
     : ['Personnel', 'Fonction', 'Modalité', 'Épreuve /20', 'ILIAS /20', 'Note /20', 'Contrôle', 'Points forts', 'Points perfectibles', ''];
   el.innerHTML = `<div class="pb-live pb-sheet" data-sheet="${k}">${title(sheet, d)}
@@ -257,10 +278,10 @@ function renderSheet(k) {
     <div class="pb-consignes"><b>Consignes</b><p>${k === 'P' ? 'Inscrire tout l’effectif, y compris les absents et les blessés. Sélectionner l’ancienneté, la présence et le résultat. Seuls les « Moins de 1 an » restent hors moyenne.' : 'Une ligne par personne et par fonction. Laisser la modalité vide pour appliquer le réglage par défaut. Choisir ILIAS pour un questionnaire passé seul.'} Débriefing collectif dans Observations.</p>
     ${k !== 'P' ? `<p class="pb-me">Évaluateur : <b>${esc(evaluator() || 'non renseigné')}</b> · ${myMode() === 'grid' ? 'grille détaillée' : 'note directe /20'} <button class="pb-link" data-pb-go="PARAMETRES">changer</button></p>` : ''}</div></div>
   </div>
-  <div class="pb-toolbar"><input type="search" class="pb-search" data-pb-filter="${k}" value="${esc(filters[k] || '')}" placeholder="Rechercher un nom, une fonction, une appréciation…" aria-label="Rechercher"><button class="btn green" data-pb-add="${k}">+ Ajouter une ligne</button>${k === 'I' || k === 'S' ? '<button class="btn ghost" data-pi="bridge">Récupérer les notes terrain</button>' : ''}<button class="btn ghost" data-pb-go="OBSERVATIONS">Débriefing collectif</button></div>
+  <div class="pb-toolbar"><div class="sv-viewswitch" role="group" aria-label="Affichage"><button class="${view === 'suivi' ? 'on' : ''}" data-pb-view="suivi">Suivi</button><button class="${view === 'table' ? 'on' : ''}" data-pb-view="table">Tableau de saisie</button></div><input type="search" class="pb-search" data-pb-filter="${k}" value="${esc(filters[k] || '')}" placeholder="Rechercher un nom, une fonction, une appréciation…" aria-label="Rechercher">${view === 'suivi' ? `<button class="btn green" data-pi-add="${k}">+ Ajouter</button>` : `<button class="btn green" data-pb-add="${k}">+ Ajouter une ligne</button>`}${k === 'I' || k === 'S' ? '<button class="btn ghost" data-pi="bridge">Récupérer les notes terrain</button>' : ''}<button class="btn ghost" data-pb-go="OBSERVATIONS">Débriefing collectif</button></div>
   <datalist id="pb-names">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-  <div class="pb-scroll pb-sheet-scroll"><table class="pb-table pb-entries ${k === 'P' ? 'pb-p' : ''}"><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
-  <tbody>${shown.map(r => rowHTML(d, r, k)).join('') || `<tr><td colspan="${cols.length}" class="pb-emptyrow">${rows.length ? 'Aucune ligne pour cette recherche.' : 'Aucune ligne. Touchez « + Ajouter une ligne ».'}</td></tr>`}</tbody></table></div>
+  ${view === 'suivi' ? (shown.length ? suiviCards(d, k, shown) : `<p class="pb-emptyrow">${rows.length ? 'Aucune ligne pour cette recherche.' : 'Aucune ligne. Touchez « + Ajouter ».'}</p>`) : `<div class="pb-scroll pb-sheet-scroll"><table class="pb-table pb-entries ${k === 'P' ? 'pb-p' : ''}"><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+  <tbody>${shown.map(r => rowHTML(d, r, k)).join('') || `<tr><td colspan="${cols.length}" class="pb-emptyrow">${rows.length ? 'Aucune ligne pour cette recherche.' : 'Aucune ligne. Touchez « + Ajouter une ligne ».'}</td></tr>`}</tbody></table></div>`}
   <p class="pb-count">${shown.length} ligne(s)${q ? ' sur ' + rows.length : ''} · ${cat.evaluated} notée(s) · ${cat.retained} retenue(s) dans les moyennes</p></div>`;
   el.querySelectorAll('textarea').forEach(autoGrow);
 }
@@ -407,7 +428,7 @@ function renderSynth() {
   <section class="card"><h3>Résultats par domaine</h3>${barChart(d, s)}<p class="pb-legend"><i class="cr"></i>Critique &lt; ${String(vg).replace('.', ',')} <i class="vg"></i>Vigilance <i class="pf"></i>Performance ≥ ${String(pf).replace('.', ',')} <i class="ex"></i>Excellence ≥ ${String(d.thresholds[0]).replace('.', ',')}</p></section>
   <section class="card pb-day"><div><h3>Points forts de la journée</h3><textarea data-day="strong" rows="4">${esc(d.strong || '')}</textarea></div><div><h3>Priorités et suites à donner</h3><textarea data-day="priorities" rows="4">${esc(d.priorities || '')}</textarea></div></section>
   <section class="card"><h3><span>Personnels identifiés</span><small>Note &lt; ${String(pf).replace('.', ',')} /20 : ${low.length} personnel${low.length > 1 ? 's' : ''}</small></h3>
-  ${low.length ? `<div class="pb-scroll"><table class="pb-table"><thead><tr><th>Nom</th><th>Fonction</th><th>Épreuve</th><th>Note /20</th><th>Appréciations</th></tr></thead><tbody>${low.map(r => `<tr><td><button class="pi-textbtn" data-pi-person="${esc(r.name)}">${esc(r.name)}</button></td><td>${esc(r.role)}</td><td>${esc(C.domains[r.domain])}</td><td class="pb-n ${r.score < vg ? 'pb-red' : 'pb-amber'}">${f2(r.score)}</td><td class="pb-pre"><b>${r.score < vg ? '&lt; ' + vg + ' : à revoir niveau groupement' : '&lt; ' + pf + ' : à revoir niveau compagnie'}</b>${r.strong ? '\n+ ' + esc(r.strong.split('\n').join(' · ')) : ''}${r.weak ? '\n– ' + esc(r.weak.split('\n').join(' · ')) : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Aucun personnel retenu sous le seuil Performance.</p>'}</section>
+  ${low.length ? `<div class="pb-scroll"><table class="pb-table"><thead><tr><th>Nom</th><th>Fonction</th><th>Épreuve</th><th>Note /20</th><th>Appréciations</th></tr></thead><tbody>${low.map(r => `<tr><td><button class="pi-textbtn" data-pi-person="${esc(r.name)}">${esc(r.name)}</button></td><td>${esc(r.role)}</td><td>${esc(C.domains[r.domain])}</td><td class="pb-n ${r.score < vg ? 'pb-red' : 'pb-amber'}">${f2(r.score)}</td><td class="pb-pre"><b>${r.score < vg ? '&lt; ' + vg + ' : à revoir niveau groupement' : '&lt; ' + pf + ' : à revoir niveau compagnie'}</b>${r.strong ? '\n+ ' + esc(EP().list(r.strong, 3).join(' · ')) : ''}${r.weak ? '\n– ' + esc(EP().list(r.weak, 3).join(' · ')) : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Aucun personnel retenu sous le seuil Performance.</p>'}</section>
   ${radar(d, s) ? `<section class="card"><h3>Notes par fonction</h3>${radar(d, s)}<p class="pb-legend"><i class="cr"></i>Vigilance ${vg} <i class="vg"></i>Performance ${pf} <i class="ex"></i>Excellence ${d.thresholds[0]}</p></section>` : ''}
   <div class="pi-actions noprint"><button class="btn ghost" data-pi="print">Bilan PDF / impression</button><button class="btn ghost" data-pi="excel">Exporter Excel</button><button class="btn ghost" data-pi="template">Remplir le classeur PISTER</button><button class="btn ghost" data-pb-go="BILAN">Bilan détaillé</button></div></div>`;
   el.querySelectorAll('textarea').forEach(autoGrow);
@@ -454,6 +475,7 @@ function mount() {
   document.addEventListener('input', e => { const s = e.target.closest?.('[data-sheet]'); if (!s) return; const k = s.dataset.sheet; if (k === 'params') onParamsInput(e); else if (k === 'obs') onObsInput(e); else if (k === 'synth') onSynthInput(e); else onSheetInput(e); });
   document.addEventListener('change', e => { const s = e.target.closest?.('[data-sheet]'); if (!s) return; const k = s.dataset.sheet; if (k === 'params') onParamsInput(e); else if (k === 'obs') onObsInput(e); else if (C.domains[k]) onSheetInput(e); });
   document.addEventListener('click', e => {
+    const sw = e.target.closest('[data-pb-view]'); if (sw) { if (saveTimer) commit(true); try { localStorage.setItem(VIEW_KEY, sw.dataset.pbView); } catch {} for (const k of Object.keys(C.domains)) renderSheet(k); return; }
     const go = e.target.closest('[data-pb-go]'); if (go) { if (saveTimer) commit(true); showTab(go.dataset.pbGo); return; }
     const s = e.target.closest?.('[data-sheet]'); if (!s) return; const k = s.dataset.sheet;
     if (k === 'params') onParamsClick(e); else if (k === 'obs') onObsClick(e); else if (C.domains[k]) onSheetClick(e);

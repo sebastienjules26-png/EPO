@@ -1,0 +1,38 @@
+/* Suivi compact commun (INC, SSUAP, feuilles PISTER) : grade + nom, note, 2 à 3 points courts ; le reste sous « Détails » */
+.sv-list{display:grid;gap:8px}
+.sv-card{background:#fff;border:1px solid var(--line,#e2e8f0);border-left:4px solid #cbd5e1;border-radius:10px;padding:10px 14px 4px}
+.sv-card.good,.sv-card.best{border-left-color:#369475}.sv-card.middle,.sv-card.warn,.sv-card.yellow{border-left-color:#d69a31}.sv-card.low,.sv-card.danger{border-left-color:#dc5555}
+.sv-main{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sv-name{font-size:14px;font-weight:800;color:var(--navy,#14213d);line-height:1.3;overflow-wrap:anywhere}
+.sv-score{white-space:nowrap;font-weight:800;color:var(--navy,#14213d)}
+.sv-score b{font-size:22px;letter-spacing:-.5px}.sv-score small{font-size:11px;color:#64748b;margin-left:2px}
+.sv-card.low .sv-score b,.sv-card.danger .sv-score b{color:#b91c1c}.sv-card.middle .sv-score b,.sv-card.warn .sv-score b,.sv-card.yellow .sv-score b{color:#a16207}.sv-card.good .sv-score b,.sv-card.best .sv-score b{color:#166534}
+.pc-points{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:6px 0 2px}
+.pc-points ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start}
+.pc-points li{font-size:12px;line-height:1.3;border-radius:6px;padding:3px 8px}
+.pc-f li{background:#e7f6ee;color:#14532d}.pc-f li:before{content:'+ ';font-weight:800}
+.pc-w li{background:#fdf0e4;color:#7c2d12}.pc-w li:before{content:'− ';font-weight:800}
+.pc-n li{background:#f1f5f9;color:#334155}
+.pc-points.pc-none{display:block;font-size:11px;color:#94a3b8}
+.pc-points>.pc-w:only-child{grid-column:2}
+.sv-more>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:12px;font-weight:700;color:#436478;cursor:pointer}
+.sv-more>summary::-webkit-details-marker{display:none}
+.sv-more>summary:before{content:'▸';transition:transform .15s}.sv-more[open]>summary:before{transform:rotate(90deg)}
+.sv-body{border-top:1px solid var(--line,#e2e8f0);margin:0 -14px;padding:12px 14px 14px;background:#fafcfd;border-radius:0 0 10px 10px;font-size:12px;line-height:1.6}
+.sv-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 16px;margin-bottom:10px}
+.sv-facts div span{display:block;font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.04em}
+.sv-facts div b{font-weight:700;color:#0f172a}
+.sv-flags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.sv-flags span{font-size:11px;font-weight:800;border-radius:6px;padding:2px 8px;background:#f1f5f9}
+.sv-flags .bad{background:#fee2e2;color:#991b1b}.sv-flags .jr{background:#fde68a;color:#78350f}.sv-flags .wait{background:#fef3c7;color:#92400e}
+.sv-full{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:8px 0}
+.sv-full h4{font-size:11px;margin:0 0 4px}.sv-full ul{padding-left:16px;margin:0}
+.sv-full>div:first-child h4{color:#16775e}.sv-full>div:last-child h4{color:#a65328}
+.sv-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sv-actions .btn{min-height:40px}
+.sv-viewswitch{display:inline-flex;border:1px solid var(--line,#e2e8f0);border-radius:10px;overflow:hidden}
+.sv-viewswitch button{border:0;background:#fff;padding:0 14px;min-height:40px;font-weight:700;font-size:12px;color:#475569;cursor:pointer}
+.sv-viewswitch button.on{background:var(--navy,#14213d);color:#fff}
+@media(max-width:600px){.pc-points,.sv-full{grid-template-columns:1fr}.pc-points>.pc-w:only-child{grid-column:1}.sv-name{font-size:13px}}
+@media print{.sv-more>summary,.sv-actions{display:none!important}.sv-more::details-content{content-visibility:visible}.sv-card{break-inside:avoid}}
+#p-SUIVI table.t td{border:0!important;padding:0!important;background:transparent!important}

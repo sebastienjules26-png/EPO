@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert'), { JSDOM, VirtualConsole } = require('jsdom');
 const root = path.join(__dirname, '..'), errors = []; const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.message); });
 const dom = new JSDOM(fs.readFileSync(path.join(root, 'index.html'), 'utf8'), { url: 'https://example.test/?preview=1', runScripts: 'dangerously', virtualConsole: vc, beforeParse(w) { w.scrollTo = () => {}; w.confirm = () => true; w.HTMLElement.prototype.scrollIntoView = () => {}; } }), w = dom.window;
-for (const p of ['ssuap.js', 'pister-core.js', 'pister-template.js', 'pister.js', 'pister-book.js']) w.eval(fs.readFileSync(path.join(root, p), 'utf8'));
+for (const p of ['points-court.js', 'ssuap.js', 'pister-core.js', 'pister-template.js', 'pister.js', 'pister-book.js']) w.eval(fs.readFileSync(path.join(root, p), 'utf8'));
 const $ = id => w.document.getElementById(id), C = w.PisterCore, cur = () => w.EPO_PISTER.current();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fire = (el, type) => el.dispatchEvent(new w.Event(type, { bubbles: true }));
@@ -24,7 +24,8 @@ const stored = () => JSON.parse(w.localStorage.getItem('epo_preview_pister_v1'))
   set(P.querySelector('[data-pref="current"]'), 'sgt essai');
   const g = P.querySelector('input[name="pb-mode"][value="grid"]'); g.checked = true; fire(g, 'change');
   assert.equal(w.PisterBook.prefs().modes['SGT ESSAI'], 'grid');
-  // feuille Incendie : ajout d'une ligne et saisie directe
+  // feuille Incendie : tableau de saisie, ajout d'une ligne et saisie directe
+  w.localStorage.setItem('epo_pb_view', 'table');
   w.showTab('INC'); w.showSub('INC', 'PISTER');
   const I = () => $('pi-domain-I');
   I().querySelector('[data-pb-add="I"]').click(); await sleep(10);
@@ -87,6 +88,16 @@ const stored = () => JSON.parse(w.localStorage.getItem('epo_preview_pister_v1'))
   w.showTab('PARAMETRES'); const box = $('p-PARAMETRES').querySelector('[data-grid="I|CT1"]');
   box.querySelector('[data-gadd]').click(); await sleep(10);
   assert.equal(w.PisterBook.gridFor(cur(), 'I', 'CT1').length, 7);
+  // vue « Suivi » : nom, note et points courts ; le reste sous « Détails »
+  w.showTab('INC'); I().querySelector('[data-pb-view="suivi"]').click();
+  const card = I().querySelector('.sv-card'); assert.ok(card, 'carte de suivi');
+  assert.equal(card.querySelector('.sv-name').textContent, 'CPL ALPHA'); assert.equal(card.querySelector('.sv-score b').textContent, '15,00');
+  assert.deepEqual([...card.querySelectorAll('.pc-f li')].map(l => l.textContent), ['Renseignements et tour du feu', 'Commandement et ordres', 'Demande et emploi des moyens']);
+  assert.ok(card.querySelectorAll('.pc-w li').length >= 1 && card.querySelectorAll('.pc-w li').length <= 3);
+  assert.equal(card.querySelectorAll('.sv-more').length, 1); assert.ok(!card.querySelector('.sv-more').open, 'détails repliés');
+  assert.ok(!card.querySelector('.sv-main').textContent.includes('Chef de garde'), 'fonction cachée dans Détails');
+  assert.ok(card.querySelector('.sv-body').textContent.includes('Chef de garde'));
+  w.localStorage.setItem('epo_pb_view', 'table'); w.EPO_PISTER.render();
   // suppression d'une ligne
   w.showTab('INC'); I().querySelector('[data-pb-del]').click(); await sleep(10);
   assert.equal(stored().rows.filter(r => r.domain === 'I').length, 0);
