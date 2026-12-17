@@ -204,7 +204,7 @@
         <div class="sv-facts"><div><span>Date</span><b>${E(fmtD(r.date))}</b></div><div><span>CS</span><b>${E(r.cs)}</b></div><div><span>Évaluateur</span><b>${E(r.evaluator)}</b></div><div><span>Ancienneté</span><b>${E(senTxt(r))}</b></div><div><span>Anc. fonction</span><b>${E(ancTxt(r))}</b></div><div><span>Module</span><b>${E(r.type)}</b></div></div>
         ${r.pending ? `<div class="sv-flags">${r.pending ? '<span class="wait">En attente d\'envoi</span>' : ""}</div>` : ""}
         <div class="sv-full"><div><h4>Points forts</h4><ul>${full(fo)}</ul></div><div><h4>Points à améliorer</h4><ul>${full(fa)}</ul></div></div>
-        <div class="sv-actions"><button type="button" class="btn ghost sm" data-il-edit="${E(r.id)}" data-il-type="${r.type}">Modifier</button><button type="button" class="btn danger sm" data-il-del="${E(r.id)}" data-il-type="${r.type}">Supprimer</button></div>
+        <div class="sv-actions"><button type="button" class="btn ghost sm" data-person-history="${E(r.name)}">Toutes les notes de cet évalué</button><button type="button" class="btn ghost sm" data-il-edit="${E(r.id)}" data-il-type="${r.type}">Modifier</button><button type="button" class="btn danger sm" data-il-del="${E(r.id)}" data-il-type="${r.type}">Supprimer</button></div>
       </div></details></article>`;
   }
   function stats(t, list) {
