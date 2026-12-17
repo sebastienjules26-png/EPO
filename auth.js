@@ -112,6 +112,7 @@
   }
   async function logout() {
     if (usersUnsub) { try { usersUnsub(); } catch (e) {} usersUnsub = null; }
+    if (selfUnsub) { try { selfUnsub(); } catch (e) {} selfUnsub = null; }
     unlocked = false; profile = null; window.EPO_USER = null; ss.del("epo_open");
     ["usersCard", "userChip", "userMenu"].forEach(id => { const el = $(id); if (el) el.remove(); });
     { const tab = $("homeTabUsers"); if (tab) tab.hidden = true; if (typeof showHome === "function") showHome("session"); }
@@ -147,8 +148,8 @@
     show("loading");
     profile = await loadProfile(u, fresh);
     if (!profile) return show("offline");
-    if (profile.status === "disabled") return show("disabled");
-    if (profile.status !== "active") return show("pending");
+    if (profile.status === "disabled") { watchSelf(); return show("disabled"); }
+    if (profile.status !== "active") { watchSelf(); return show("pending"); }
     if (unlocked || ss.get("epo_open") === u.uid) return open();          // appli seulement réduite : pas de reconnexion
     if (justSigned) { justSigned = false; if (bioPossible && !bioOn() && !ls.get(bioKey() + "_later")) return show("bio"); return open(); }
     // appli rouverte après fermeture : empreinte si activée, sinon mot de passe
@@ -160,7 +161,29 @@
     window.EPO_USER = { uid: user.uid, email: user.email, name: profile.name, role: profile.role };
     window.dispatchEvent(new CustomEvent("epo:user", { detail: window.EPO_USER }));
     chip(); if (profile.role === "admin") adminPanel();
+    watchSelf();
     resolveReady();
+  }
+  // Fiche du compte suivie en direct : désactivation, validation de grade ou changement de rôle pris en compte sans relancer l'appli
+  let selfUnsub = null;
+  function watchSelf() {
+    if (selfUnsub) { selfUnsub(); selfUnsub = null; }
+    if (!fdb || !user) return;
+    const uid = user.uid;
+    selfUnsub = fdb.collection("users").doc(uid).onSnapshot(snap => {
+      if (!user || user.uid !== uid || !snap.exists) return;
+      const p = snap.data(); ls.set(cacheKey(uid), JSON.stringify(p));
+      const was = profile || {}; profile = p;
+      // compte validé (ou réactivé) pendant que l'écran d'attente est affiché : ouverture directe
+      if (p.status === "active" && !unlocked && ["pending", "disabled"].includes(view)) return open();
+      if (p.status !== "active") { unlocked = false; ss.del("epo_open"); const m = $("userMenu"); if (m) m.remove(); return show(p.status === "disabled" ? "disabled" : "pending"); }
+      if (p.name !== was.name || p.role !== was.role) {
+        window.EPO_USER = { uid, email: user.email, name: p.name, role: p.role };
+        window.dispatchEvent(new CustomEvent("epo:user", { detail: window.EPO_USER }));
+        chip();
+        if (p.role === "admin" && was.role !== "admin") adminPanel();
+      }
+    }, () => {});
   }
 
   /* ---------- Déverrouillage biométrique (capteur de l'appareil) ---------- */
@@ -255,6 +278,7 @@
     }
     if (usersUnsub) return;
     usersUnsub = fdb.collection("users").onSnapshot(snap => {
+      if (!$("usersList")) return;
       const list = []; snap.forEach(d => list.push(Object.assign({ uid: d.id }, d.data())));
       const order = { pending: 0, active: 1, disabled: 2 };
       list.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(a.name).localeCompare(String(b.name), "fr"));

@@ -2244,6 +2244,18 @@ function decorateIntros() {
 window.addEventListener("epo:page", decorateIntros);
 document.addEventListener("DOMContentLoaded", () => setTimeout(decorateIntros, 0));
 const meta = { date: "", cs: "", evaluator: "" };
+// Listes longues affichées par tranches de 50 (bouton « Afficher plus ») ; recherche sans recalcul à chaque lettre
+const EPOPage = window.EPOPage = {
+  step: 50, st: {},
+  limit(key, sig) { const s = this.st[key]; if (!s || s.sig !== sig) this.st[key] = { sig, n: this.step }; return this.st[key].n; },
+  more(key) { if (this.st[key]) this.st[key].n += this.step; },
+  button(key, rest) { return rest > 0 ? `<button type="button" class="btn ghost block more-btn" data-more="${key}">Afficher ${Math.min(rest, this.step)} de plus <small>(${rest} restante${rest > 1 ? "s" : ""})</small></button>` : ""; },
+  on: {}
+};
+// saisie au clavier : attente de 180 ms ; changement fait par le programme : immédiat
+const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); if (a[0] && a[0].isTrusted === false) return fn(...a); t = setTimeout(() => fn(...a), ms); }; };
+window.EPODebounce = debounce;
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-more]"); if (!b) return; EPOPage.more(b.dataset.more); const f = EPOPage.on[b.dataset.more]; if (f) f(); });
 // Accueil : sous-onglets Session / Manœuvrants / Utilisateurs (administrateur)
 function showHome(k) {
   document.querySelectorAll("[data-home]").forEach(b => b.classList.toggle("on", b.dataset.home === k));
@@ -3162,8 +3174,9 @@ function renderTable() {
   if (sorts[mode]) sorts[mode]();
   const term = up($("search").value.trim());
   if (term) list = list.filter(i => [i.name, i.cs, i.evaluator, i.man, fmtDate(i.date)].some(v => up(v).includes(term)));
-  if (!list.length) { tb.innerHTML = '<tr><td colspan="1" class="empty">Aucun résultat pour ce filtre.</td></tr>'; return; }
-
+  if (!list.length) { tb.innerHTML = '<tr><td colspan="1"><div class="ss-empty"><b>Aucun résultat</b><p>Aucune évaluation ne correspond à cette recherche ou à ce filtre.</p></div></td></tr>'; return; }
+  const lim = EPOPage.limit("inc", [EPODay.date(), EPODay.all, EPODay.cs(), mode, term].join("|")), nAll = list.length;
+  list = list.slice(0, lim);
   tb.innerHTML = list.map(it => {
     const id = esc(it.id), sl = it.slot;
     const sel = `<select class="cell ${it.role === "CE" ? "ce-b" : "sv-b"}" data-act="fonction" aria-label="Fonction"><option value="CE"${it.role === "CE" ? " selected" : ""}>CE</option><option value="SVT"${it.role === "SVT" ? " selected" : ""}>Servant</option></select>`;
@@ -3190,7 +3203,7 @@ function renderTable() {
           <div class="sv-actions"><button class="btn sm result-bilan" data-do="recap">Voir le bilan</button><button class="btn ghost sm" data-person-history="${esc(it.name)}">Toutes les notes de cet évalué</button><button class="btn ghost sm" data-do="edit">Modifier</button><button class="btn danger sm" data-do="del">Supprimer</button></div>
         </div></details>
       </article></td></tr>`;
-  }).join("");
+  }).join("") + (nAll > lim ? `<tr><td colspan="1">${EPOPage.button("inc", nAll - lim)}</td></tr>` : "");
 }
 function gradeCmp(a, b, dir) {
   const ra = gradeRank(a.name), rb = gradeRank(b.name);
@@ -3526,7 +3539,8 @@ function wire() {
   });
   // tableau
   $("sort").addEventListener("change", renderTable);
-  $("search").addEventListener("input", renderTable);
+  $("search").addEventListener("input", debounce(renderTable, 180));
+  EPOPage.on.inc = renderTable;
   $("btnResume").onclick = resumeEvaluation; $("btnDiscard").onclick = discardEvaluation;
   // date / CS / évaluateur de l'évaluation modifiée (bandeau jaune)
   $("eDate").addEventListener("input", e => { if (F.editMeta) { F.editMeta.date = e.target.value; updateEditInfo(); saveFormSoon(); } });

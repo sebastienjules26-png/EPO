@@ -462,3 +462,6 @@ input[readonly]#evaluator,#ss-evaluator[readonly],[id$="-evaluator"][readonly]{b
 .roster-bulk{margin-top:12px}.roster-bulk summary{cursor:pointer;font-weight:600;color:var(--bleu);padding:6px 0}
 .roster-bulk textarea{width:100%;margin:8px 0;text-transform:uppercase}
 .roster-select{width:100%;font-weight:700;letter-spacing:.02em;border-left:4px solid var(--bleu-l)!important}
+/* Listes longues : bouton « Afficher plus » */
+.more-btn{margin:10px 0 4px;min-height:46px}
+.more-btn small{color:var(--mute);font-weight:600;margin-left:6px}

@@ -237,7 +237,9 @@
     let rows = sortRows(list.slice(), F(t, "sort").value);
     if (term) rows = rows.filter(r => [r.name, r.cs, r.evaluator, fmtD(r.date)].some(v => upper(v).includes(term)));
     const sc = rows.map(r => r.score).filter(v => isFinite(v)), best = sc.length ? Math.max(...sc) : null;
-    F(t, "list").innerHTML = rows.length ? rows.map(r => card(r, best, D ? D.showCs() : true)).join("")
+    const P = window.EPOPage, lim = P ? P.limit("il" + t, [D ? D.date() : "", D ? D.all : "", D ? D.cs() : "", F(t, "sort").value, term].join("|")) : rows.length;
+    if (P) P.on["il" + t] = () => renderTrack(t);
+    F(t, "list").innerHTML = rows.length ? rows.slice(0, lim).map(r => card(r, best, D ? D.showCs() : true)).join("") + (P && rows.length > lim ? P.button("il" + t, rows.length - lim) : "")
       : `<div class="ss-empty"><b>Aucune évaluation ${LABEL[t]} à afficher</b><p>${list.length ? "Aucun résultat pour cette recherche." : "Changez la date ou le CS, ou choisissez « Toutes les dates » / « Tous les CS »."}</p></div>`;
   }
   function refresh() { TYPES.forEach(t => { if (F(t, "list")) { renderTrack(t); session(t); } }); }
@@ -249,7 +251,9 @@
   }
 
   /* ---------- Mise en place ---------- */
+  const searchLater = {};
   function mount() {
+    TYPES.forEach(t => { let tm; searchLater[t] = () => { clearTimeout(tm); tm = setTimeout(() => renderTrack(t), 180); }; });
     TYPES.forEach(t => {
       const host = HOST(t); if (!host) return;
       host.innerHTML = panel(t);
@@ -257,7 +261,8 @@
       host.addEventListener("input", e => {
         const id = e.target.id || "";
         if (id === `il-${t}-years` || id === `il-${t}-months`) autoJunior(t, "years");
-                if (id === `il-${t}-q` || id === `il-${t}-sort`) { renderTrack(t); return; }
+                if (id === `il-${t}-q`) { if (e.isTrusted === false) renderTrack(t); else searchLater[t](); return; }
+        if (id === `il-${t}-sort`) { renderTrack(t); return; }
         if (!editing[t] && id.startsWith(`il-${t}-`) && F(t, "eval").contains(e.target)) save(draftKey(t), readForm(t));
         barNote(t);
       });
