@@ -338,7 +338,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
   <!-- BILAN -->
   <section class="page" id="p-RECAP"></section>
 
-  <footer>Application créée par PATTÉ Sébastien</footer>
+  <footer class="mobile-credit">Application créée par PATTÉ Sébastien</footer>
 </main>
 
 <div class="scorebar" id="bar">
@@ -2456,7 +2456,7 @@ function patch(id, changes, okMsg) {
 function buildNav() {
   const labels = {ACCUEIL:"Accueil",INC:"Incendie",SUIVI:"Suivi · INC MDR",PLANCHE:"Planche",SSUAP:"SSUAP",TRANS:"Transmissions",ENCADREMENT:"Encadrement",REMISE:"Remise",SYNTHESE:"Synthèse globale",C1:"C1"};
   const icons = {ACCUEIL:"⌂",INC:"＋",SUIVI:"▤",SSUAP:"✚",SYNTHESE:"◫",PLANCHE:"▱",TRANS:"◉",ENCADREMENT:"◇",REMISE:"▦"};
-  $("tabs").innerHTML = '<span class="nav-heading">ESPACE DE TRAVAIL</span>' + ["ACCUEIL","INC","SSUAP","TRANS"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<div class="nav-foot">BOI · 2e GIS</div>';
+  $("tabs").innerHTML = '<span class="nav-heading">ESPACE DE TRAVAIL</span>' + ["ACCUEIL","INC","SSUAP","TRANS"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<div class="nav-foot">BOI · 2e GIS<br><span>Application créée par PATTÉ Sébastien</span></div>';
   $("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) showTab(b.dataset.tab); });
   Object.keys(SUBTABS).forEach(p => {
     const box = $("subs-" + p);
