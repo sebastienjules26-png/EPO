@@ -2491,14 +2491,21 @@ function onIdentityInput(e) {
   const slot = box.dataset.slot, P = F.p[slot];
   if (e.target.type === "checkbox") P[f] = e.target.checked; else P[f] = e.target.value;
   if (f === "junior") { if (P.junior) { P.years = 0; P.ancY = 0; P.ancM = 0; P.months = ""; } syncIdentity(slot); }
-  if (f === "years") {
-    const y = parseFloat(P.years);
-    if (isFinite(y) && y < 1) { P.junior = true; P.ancY = 0; P.ancM = 0; syncIdentity(slot); }
-    else if (isFinite(y) && P.junior) { P.junior = false; syncIdentity(slot); }
-  }
   if (f === "months" || f === "ancM") {
     const m = parseInt(P[f], 10);
     if (isFinite(m) && m >= 12) { const yk = f === "months" ? "years" : "ancY"; P[yk] = num(P[yk]) + Math.floor(m / 12); P[f] = m % 12; syncIdentity(slot); }
+  }
+  // Ancienneté générale < 1 an (années vides ou 0) : la case « < 1 an » se coche toute seule
+  if (f === "years" || f === "months") {
+    const yb = String(P.years ?? "").trim() === "", mb = String(P.months ?? "").trim() === "";
+    if (!(yb && mb)) {
+      const y = yb ? 0 : parseFloat(String(P.years).replace(",", "."));
+      if (isFinite(y)) {
+        const j = y < 1;
+        if (j) { P.junior = true; if (yb) P.years = 0; P.ancY = 0; P.ancM = 0; syncIdentity(slot); }
+        else if (P.junior) { P.junior = false; syncIdentity(slot); }
+      }
+    }
   }
   if (f === "fonction") { if (enforceQuestionLevel(slot)) saveFormSoon(); syncIdentity(slot); if ($("p-EVAL").classList.contains("on")) { buildGrid(); } }
   saveFormSoon();
@@ -2938,7 +2945,7 @@ function flatten() {
     const anc = ar === undefined ? 0 : ((ar === null || ar === "") ? null : num(ar));
     out.push({
       id: r.id, slot: s, date: r.date, ts: tsMs(r.timestamp), pending: !!r.__pending, cs: up(r.cs) || "N/A", evaluator: up(r.evaluator),
-      name: up(r["candidate" + s]), role: normFn(r["fonction" + s], s), junior: !!r["junior" + s],
+      name: up(r["candidate" + s]), role: normFn(r["fonction" + s], s), junior: !!r["junior" + s] || (years !== null && years < 1),
       yY: years === null ? "" : years, yM: years === null ? "" : monthsOf(r["months" + s]), years: years === null ? null : senDec(years, r["months" + s]),
       aY: anc === null ? "" : anc, aM: anc === null ? "" : monthsOf(r["monthsAnc" + s]),
       anc: anc === null ? null : senDec(anc, r["monthsAnc" + s]),

@@ -1,4 +1,4 @@
-const VERSION='epo-tablettes-v16-remarques-ssuap';
+const VERSION='epo-tablettes-v17-moins-un-an';
 const CACHE=VERSION+'-'+self.registration.scope;
 const SHELL=['./','./index.html','./manifest.webmanifest','./install.js','./ssuap.js','./ssuap.css','./points-court.js','./suivi.css','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 const LIBS=[
