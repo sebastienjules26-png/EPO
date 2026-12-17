@@ -232,11 +232,13 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
 
   <!-- INC -->
   <section class="page" id="p-INC"><div class="page-intro"><div class="eyebrow">ÉVALUATION / INCENDIE & NRBC</div><h2>Incendie</h2><p>Choisissez le type d’évaluation, puis évaluez ou consultez le suivi.</p></div>
-    <div class="section-tabs" role="tablist" aria-label="Évaluations incendie"><button type="button" class="section-tab on" role="tab" aria-selected="true" data-section="MDR">MDR</button></div>
+    <div class="section-tabs" role="tablist" aria-label="Évaluations incendie"><button type="button" class="section-tab on" role="tab" aria-selected="true" data-section="MDR">MDR</button><button type="button" class="section-tab" role="tab" aria-selected="false" data-section="CT1">CT1</button><button type="button" class="section-tab" role="tab" aria-selected="false" data-section="CGI">CGI</button><button type="button" class="section-tab" role="tab" aria-selected="false" data-section="OGC">OGC</button></div>
+    <div class="section-panel" id="inc-sec-CT1" hidden><div class="card soon-card"><h2>CT1</h2><p class="muted">Ce module d’évaluation arrive bientôt. En attendant, utilisez MDR.</p></div></div>
+    <div class="section-panel" id="inc-sec-CGI" hidden><div class="card soon-card"><h2>CGI</h2><p class="muted">Ce module d’évaluation arrive bientôt. En attendant, utilisez MDR.</p></div></div>
+    <div class="section-panel" id="inc-sec-OGC" hidden><div class="card soon-card"><h2>OGC</h2><p class="muted">Ce module d’évaluation arrive bientôt. En attendant, utilisez MDR.</p></div></div>
+
     <div class="section-panel" id="inc-sec-MDR">
     <div class="subtabs" id="subs-INC"></div>
-    <div class="sub" id="s-INC-CGI"><div class="card"><h2>CGI</h2><p class="muted">Sous-onglet à venir.</p></div></div>
-    <div class="sub" id="s-INC-CT1"><div class="card"><h2>CT1</h2><p class="muted">Sous-onglet à venir.</p></div></div>
     <div class="sub" id="s-INC-MDR">
       <div class="resume" id="resume" role="status" hidden>
         <span>📝 Évaluation en cours, non enregistrée : <span id="resumeInfo"></span></span>
@@ -374,6 +376,14 @@ const KEY = { form: "epo_form", meta: "epo_meta", page: "epo_page", sub: "epo_su
 
 // Onglets visibles : Accueil, Incendie, SSUAP, Transmissions (Planche, Encadrement, Remise et Synthèse retirés)
 const TABS = ["ACCUEIL", "SUIVI", "INC", "SSUAP", "TRANS", "C1"];
+// Incendie : sous-onglets MDR / CT1 / CGI / OGC (seul MDR est actif pour l'instant)
+function showSection(s) {
+  document.querySelectorAll(".section-tab").forEach(b => { const on = b.dataset.section === s; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  document.querySelectorAll("#p-INC > .section-panel").forEach(p => { p.hidden = p.id !== "inc-sec-" + s; });
+  try { localStorage.setItem("epo_inc_section", s); } catch (e) {}
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest(".section-tab"); if (b) showSection(b.dataset.section); });
+document.addEventListener("DOMContentLoaded", () => { let s = "MDR"; try { s = localStorage.getItem("epo_inc_section") || "MDR"; } catch (e) {} if (document.getElementById("inc-sec-" + s)) showSection(s); });
 const SUBTABS = { INC: ["MDR", "SUIVI"], ENCADREMENT: ["CCS", "SCCS", "CGI", "CT1"] };
 const SUB_DEFAULT = { INC: "MDR", SSUAP: "CA", ENCADREMENT: "CCS" };
 
@@ -2478,7 +2488,7 @@ function showSub(p, s) {
   document.querySelectorAll("#p-" + p + " .sub").forEach(x => x.classList.toggle("on", x.id === "s-" + p + "-" + s));
   lsSet(KEY.sub + p, s); setBar(false);
 }
-function goMDR() { document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === "INC")); showPage("INC"); showSub("INC", "MDR"); setBar(false); lsSet(KEY.page, "INC"); refreshResume(); }
+function goMDR() { showSection("MDR"); document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.tab === "INC")); showPage("INC"); showSub("INC", "MDR"); setBar(false); lsSet(KEY.page, "INC"); refreshResume(); }
 
 /* Bandeau « évaluation en cours » sur la page MDR */
 const evalLabel = () => [F.p.CE.name || "?", F.solo ? "" : (F.p.SVT.name || "?")].filter(Boolean).map(up).join(" / ");
