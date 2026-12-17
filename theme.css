@@ -147,7 +147,7 @@ label{color:var(--ink)}
 .ss-savebar small,.scorebar small{color:#b9c6d8!important}
 .ss-savebar .btn.ghost,.scorebar .btn.ghost{background:rgba(255,255,255,.1)!important;color:#fff!important;border-color:rgba(255,255,255,.22)!important}
 .ss-person-tab.on{border:2px solid var(--bleu-l)!important;background:linear-gradient(135deg,rgba(47,116,208,.1),rgba(255,255,255,.95))!important}
-.ss-member:first-child,.person.ce{border-top:3px solid var(--rouge)!important}
+.ss-member.ce,.person.ce{border-top:3px solid var(--rouge)!important}
 
 /* ---------- Mouvement ---------- */
 .page.on,.sub.on{animation:epoIn .35s var(--ease) both!important}
@@ -300,3 +300,14 @@ body{
 .sv-card.danger{background:linear-gradient(100deg,rgba(216,38,47,.1),rgba(255,255,255,.92) 45%)!important}
 .sv-card:not(.middle):not(.low):not(.warn):not(.yellow):not(.danger):not(.best):not(.good){background:linear-gradient(100deg,rgba(20,128,94,.09),rgba(255,255,255,.92) 45%)!important;border-left-color:#369475!important}
 .pc-points.pc-none{display:none!important}
+
+/* SSUAP : personnels évalués (cases à cocher) et nom à côté de la fonction */
+.ss-who{display:flex!important;flex-wrap:wrap;gap:10px}
+.ss-who label{flex:1 1 180px;display:flex!important;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;border:1px solid rgba(20,38,61,.12);background:rgba(255,255,255,.8);cursor:pointer;transition:background .2s,border-color .2s}
+.ss-who label:has(input:checked){border-color:var(--bleu-l);background:linear-gradient(135deg,rgba(47,116,208,.12),rgba(255,255,255,.92))}
+.ss-who label:first-of-type:has(input:checked){border-color:var(--rouge);background:linear-gradient(135deg,rgba(216,38,47,.1),rgba(255,255,255,.92))}
+.ss-who input{width:20px;height:20px;margin:0}
+.ss-who span{font-weight:700;color:var(--nuit)}
+.ss-person-heading h3{font-family:var(--head);font-size:24px!important}
+.ss-who-name{color:var(--bleu);font-weight:700}
+.ss-crew.solo{grid-template-columns:1fr!important;max-width:620px}
