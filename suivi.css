@@ -36,3 +36,4 @@
 @media(max-width:600px){.pc-points,.sv-full{grid-template-columns:1fr}.pc-points>.pc-w:only-child{grid-column:1}.sv-name{font-size:13px}}
 @media print{.sv-more>summary,.sv-actions{display:none!important}.sv-more::details-content{content-visibility:visible}.sv-card{break-inside:avoid}}
 #p-SUIVI table.t td{border:0!important;padding:0!important;background:transparent!important}
+.sv-rem{font-size:12px;line-height:1.45;color:#334155;margin:6px 0 2px;overflow-wrap:anywhere}.sv-rem b{color:#0f172a}

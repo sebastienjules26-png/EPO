@@ -3009,6 +3009,7 @@ function renderTable() {
       <article class="sv-card ${rowClass(it, best)}" aria-label="Évaluation de ${esc(it.name)}">
         <div class="sv-main"><div class="sv-name">${esc(it.name || "Personnel non renseigné")}</div><div class="sv-score"><b>${it.score.toFixed(1)}</b><small>/20</small></div></div>
         ${EP.html(it.forts, it.faibles, 3)}
+        ${it.com ? `<p class="sv-rem"><b>Remarques :</b> ${esc(up(it.com))}</p>` : ""}
         <details class="sv-more"><summary>Détails</summary><div class="sv-body">
           <div class="sv-facts">
             <div><span>Date</span><b>${esc(fmtDate(it.date))}</b></div><div><span>CS</span><b>${esc(it.cs)}</b></div>
@@ -3018,7 +3019,6 @@ function renderTable() {
           </div>
           ${it.junior || it.elim || it.pending ? `<div class="sv-flags">${it.junior ? '<span class="jr">&lt; 1 an</span>' : ""}${it.elim ? '<span class="bad">Faute éliminatoire</span>' : ""}${it.pending ? '<span class="wait">En attente d’envoi</span>' : ""}</div>` : ""}
           <div class="sv-full"><div><h4>Tous les points forts</h4><ul>${full(it.forts)}</ul></div><div><h4>Tous les points à travailler</h4><ul>${full(it.faibles)}</ul></div></div>
-          ${it.com ? `<div class="result-comment"><b>Remarques</b><p>${esc(up(it.com))}</p></div>` : ""}
           <details class="quick-corrections"><summary>Corriger les informations du personnel</summary><p>Chaque modification est enregistrée automatiquement.</p><div class="correction-grid">
             <label>Grade et nom<input type="text" class="cell name" value="${esc(it.name)}" data-act="name" aria-label="Grade et nom"></label>
             <label>Fonction${sel}</label>
