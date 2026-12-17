@@ -218,6 +218,8 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
 <main>
   <!-- ACCUEIL -->
   <section class="page" id="p-ACCUEIL">
+    <div class="subtabs home-tabs" role="tablist"><button type="button" class="subtab on" data-home="session">Session</button><button type="button" class="subtab" data-home="roster">Manœuvrants</button><button type="button" class="subtab" data-home="users" id="homeTabUsers" hidden>Utilisateurs</button></div>
+    <div class="home-panel" id="home-session">
     <div class="home-layout"><div class="card session-card">
       <h2><span>Votre session</span></h2>
       <div class="grid2">
@@ -228,6 +230,9 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
     </div><aside class="card guide-card"><div class="eyebrow">UN PARCOURS SIMPLE</div><ol><li><b>Préparer la session</b><span>Renseignez la date et le centre.</span></li><li><b>Évaluer sur le terrain</b><span>Identifiez les personnels, puis notez la manœuvre.</span></li><li><b>Faire le point</b><span>Enregistrez et partagez le bilan.</span></li></ol></aside></div>
     <div class="home-bottom noprint"><div><h3>EPO, à portée de main.</h3><p>Ajoutez l’application à votre écran d’accueil.</p></div><button class="btn" id="installEpo">Installer EPO</button></div>
     <div id="homeDraft" class="resume" hidden><span>Une évaluation non enregistrée vous attend.</span><button class="btn" id="homeResume">Reprendre l’évaluation →</button></div>
+    </div>
+    <div class="home-panel" id="home-roster" hidden></div>
+    <div class="home-panel" id="home-users" hidden></div>
   </section>
 
   <!-- INC -->
@@ -351,6 +356,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
 
 <script src="./points-court.js"></script>
 <script src="./auth.js"></script>
+<script src="./roster.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2238,6 +2244,14 @@ function decorateIntros() {
 window.addEventListener("epo:page", decorateIntros);
 document.addEventListener("DOMContentLoaded", () => setTimeout(decorateIntros, 0));
 const meta = { date: "", cs: "", evaluator: "" };
+// Accueil : sous-onglets Session / Manœuvrants / Utilisateurs (administrateur)
+function showHome(k) {
+  document.querySelectorAll("[data-home]").forEach(b => b.classList.toggle("on", b.dataset.home === k));
+  document.querySelectorAll("#p-ACCUEIL > .home-panel").forEach(p => { p.hidden = p.id !== "home-" + k; });
+  try { localStorage.setItem("epo_home_tab", k); } catch (e) {}
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-home]"); if (b && !b.hidden) showHome(b.dataset.home); });
+document.addEventListener("DOMContentLoaded", () => { let k = "session"; try { k = localStorage.getItem("epo_home_tab") || "session"; } catch (e) {} if (k === "users") k = "session"; showHome(k); });
 // Évaluateur = utilisateur connecté (rempli automatiquement, non modifiable)
 window.addEventListener("epo:user", e => {
   meta.evaluator = e.detail.name;

@@ -451,3 +451,14 @@ input[readonly]#evaluator,#ss-evaluator[readonly],[id$="-evaluator"][readonly]{b
   .scorebar #barTxt{flex:1 1 100%}
   .scorebar .btn{flex:1 1 0;max-width:none!important;font-size:11px!important;min-height:42px}
 }
+/* Accueil : sous-onglets et liste des manœuvrants */
+.home-tabs{margin-bottom:18px}
+.home-panel[hidden]{display:none!important}
+.roster-session{margin:4px 0 12px}
+.roster-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.roster-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 8px 7px 12px;border-radius:999px;background:linear-gradient(135deg,rgba(11,78,162,.1),rgba(255,255,255,.9));border:1px solid rgba(11,78,162,.18);font-weight:700;font-size:13px;color:var(--nuit)}
+.roster-chip button{border:0;background:rgba(216,38,47,.1);color:var(--rouge-d);width:24px;height:24px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer}
+.roster-add{display:flex;gap:8px}.roster-add input{flex:1}
+.roster-bulk{margin-top:12px}.roster-bulk summary{cursor:pointer;font-weight:600;color:var(--bleu);padding:6px 0}
+.roster-bulk textarea{width:100%;margin:8px 0;text-transform:uppercase}
+.roster-select{width:100%;font-weight:700;letter-spacing:.02em;border-left:4px solid var(--bleu-l)!important}

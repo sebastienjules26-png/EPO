@@ -16,7 +16,7 @@
   const say = (m, t) => { if (typeof toast === "function") toast(m, t || "info", 6000); };
   const up = s => String(s || "").trim().toLocaleUpperCase("fr-FR");
 
-  let auth = null, fdb = null, user = null, profile = null, resolveReady = null, unlocked = false, usersUnsub = null, justSigned = false;
+  let view = "", auth = null, fdb = null, user = null, profile = null, resolveReady = null, unlocked = false, usersUnsub = null, justSigned = false;
   // Session ouverte tant que l'appli n'est pas fermée (réduite = toujours ouverte) : repère en sessionStorage
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
   const ready = new Promise(r => { resolveReady = r; });
@@ -33,7 +33,8 @@
     g.addEventListener("click", onClick);
     return g;
   }
-  function show(view, msg) {
+  function show(v, msg) {
+    view = v;
     gate().hidden = false; document.body.classList.add("auth-locked");
     const b = $("authBody"), err = msg ? `<p class="auth-err" role="alert">${E(msg)}</p>` : "";
     const views = {
@@ -50,10 +51,12 @@
       bio: `<div class="auth-state"><b>Déverrouillage par empreinte</b><p>Voulez-vous ouvrir EPO avec votre empreinte ou votre visage sur cet appareil ? Le mot de passe ne sera plus demandé.</p></div>${err}<button class="btn red block" type="button" data-act="bio-on">Activer</button><div class="auth-links"><button type="button" data-act="bio-later">Plus tard</button></div>`,
       offline: `<div class="auth-state"><b>Connexion impossible</b><p>Le service de connexion ne répond pas. Vérifiez Internet puis réessayez.</p></div><button class="btn red block" type="button" data-act="retry">Réessayer</button>`
     };
-    b.innerHTML = views[view] || views.loading;
-    const f = b.querySelector("input"); if (f) setTimeout(() => f.focus(), 50);
+    b.innerHTML = views[v] || views.loading;
+    // focus sur le premier champ, sans jamais déplacer le curseur d'un champ déjà en cours de saisie
+    const f = b.querySelector("input");
+    if (f) requestAnimationFrame(() => { const a = document.activeElement; if (!a || a === document.body || !b.contains(a)) f.focus({ preventScroll: true }); });
   }
-  function hide() { const g = $("authGate"); if (g) g.hidden = true; document.body.classList.remove("auth-locked"); }
+  function hide() { view = ""; const g = $("authGate"); if (g) g.hidden = true; document.body.classList.remove("auth-locked"); }
 
   /* ---------- Messages d'erreur Firebase en français ---------- */
   function frErr(e) {
@@ -111,6 +114,7 @@
     if (usersUnsub) { try { usersUnsub(); } catch (e) {} usersUnsub = null; }
     unlocked = false; profile = null; window.EPO_USER = null; ss.del("epo_open");
     ["usersCard", "userChip", "userMenu"].forEach(id => { const el = $(id); if (el) el.remove(); });
+    { const tab = $("homeTabUsers"); if (tab) tab.hidden = true; if (typeof showHome === "function") showHome("session"); }
     try { await auth.signOut(); } catch (e) {}
     show("login");
   }
@@ -134,7 +138,12 @@
   }
   async function onUser(u, fresh) {
     user = u;
-    if (!u) { unlocked = false; ss.del("epo_open"); return show("login"); }
+    if (!u) {
+      unlocked = false; ss.del("epo_open");
+      // déjà sur un formulaire (saisie en cours) : un retour tardif « non connecté » ne doit pas l'effacer
+      if (["login", "signup", "reset"].includes(view) && !gate().hidden) return;
+      return show("login");
+    }
     show("loading");
     profile = await loadProfile(u, fresh);
     if (!profile) return show("offline");
@@ -224,10 +233,11 @@
   function adminPanel() {
     let card = $("usersCard");
     if (!card) {
-      const home = document.querySelector("#p-ACCUEIL .home-layout") || $("p-ACCUEIL"); if (!home) return;
+      const host = $("home-users"); if (!host) return;
+      const tab = $("homeTabUsers"); if (tab) tab.hidden = false;
       card = document.createElement("div"); card.id = "usersCard"; card.className = "card users-card";
       card.innerHTML = `<h2><span>Utilisateurs</span></h2><p class="muted">Validez les nouveaux comptes et désactivez ceux des personnels qui quittent le bureau. Les évaluations déjà faites restent dans le suivi.</p><div id="usersList" class="users-list"><p class="muted">Chargement…</p></div>`;
-      home.parentNode.insertBefore(card, home.nextSibling);
+      host.appendChild(card);
       card.addEventListener("click", async e => {
         const g = e.target.closest("[data-rename]");
         if (g) {
