@@ -25,5 +25,10 @@ setTimeout(()=>{try{
  assert.equal(w.eval('records')[0].candidateCE,'CCH UN');assert(d.getElementById('s-INC-SUIVI').classList.contains('on'));
  w.editRecord(r.id);set('#idSVT [data-f=name]','sap trois');d.getElementById('btnSave').click();
  assert.equal(w.eval('records')[0].candidateSVT,'SAP TROIS');assert.equal(w.eval('records').length,1);
+ // cases à cocher Chef d'équipe / Servant
+ const role=(v,on)=>{const c=d.querySelector(`[name="mdr-role"][value="${v}"]`);c.checked=on;fire(c,'change');};
+ assert(!d.querySelector('#idCE select[data-f=fonction]:not([hidden])'),'plus de menu fonction');
+ set('#idSVT [data-f=name]','sap seul');role('CE',false);assert.equal(w.eval('F.solo'),true);assert.equal(w.eval('F.p.CE.fonction'),'SVT');assert.equal(w.eval('F.p.CE.name'),'SAP SEUL');
+ role('CE',true);assert.equal(w.eval('F.solo'),false);assert.equal(w.eval('F.p.SVT.name'),'SAP SEUL');
  assert.deepEqual(errors,[]);console.log('PASS MDR écran unique, sans tirage, points saisis, Modifier / Annuler.');
 }catch(e){console.error(e);process.exit(1);}finally{dom.window.close();}},300);

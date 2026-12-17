@@ -256,7 +256,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
       <div class="card">
         <h2 id="idTitle">Les personnels à évaluer</h2>
         <div class="fld" id="evalFld"><label for="evaluator">Évaluateur BOI</label><input type="text" id="evaluator" placeholder="ex : SGT DUPONT"></div>
-        <div class="fld" id="soloFld"><label class="chk" style="font-size:.85rem"><input type="checkbox" id="solo"> Évaluer un seul personnel (pas de binôme)</label></div>
+        <div class="fld" id="soloFld"><input type="checkbox" id="solo" hidden><fieldset class="ss-composition ss-who" id="mdrWho"><legend>Personnels évalués</legend><label><input type="checkbox" name="mdr-role" value="CE"><span>Chef d’équipe</span></label><label><input type="checkbox" name="mdr-role" value="SVT"><span>Servant</span></label></fieldset></div>
         <div class="grid2" id="idGrid">
           <div id="idCE"></div>
           <div id="idSVT"></div>
@@ -2521,8 +2521,8 @@ function discardEvaluation() {
 function identityHTML(slot) {
   const P = F.p[slot], ce = slot === "CE";
   return `<div class="person ${ce ? "ce" : ""}" data-slot="${slot}">
-    <div class="fld"><label>Personnel évalué<span class="nn"> n°${ce ? 1 : 2}</span> · fonction</label>
-      <select class="bigselect" data-f="fonction"><option value="CE">Chef d'équipe (CE)</option><option value="SVT">Servant (SVT)</option></select></div>
+    <div class="fld"><label>Fonction</label>
+      <div class="bigselect ss-fixed-role" data-role-label></div><select data-f="fonction" hidden><option value="CE">Chef d'équipe (CE)</option><option value="SVT">Servant (SVT)</option></select></div>
     <div class="fld"><label>Grade & nom</label><input type="text" data-f="name" placeholder="${ce ? "ex : CPL MARTIN" : "ex : SAP DURAND"}" autocomplete="off"></div>
     <label>Ancienneté générale</label>
     <div class="row fld"><label class="chk"><input type="checkbox" data-f="junior"> &lt; 1 an</label>
@@ -2534,7 +2534,7 @@ function identityHTML(slot) {
 function syncIdentity(slot) {
   const P = F.p[slot], box = document.querySelector(`#id${slot} .person`);
   const g = f => box.querySelector(`[data-f="${f}"]`);
-  g("fonction").value = P.fonction; g("name").value = P.name; g("junior").checked = P.junior;
+  g("fonction").value = P.fonction; box.querySelector("[data-role-label]").textContent = FN[P.fonction].titre; g("name").value = P.name; g("junior").checked = P.junior;
   g("years").value = P.years; g("months").value = P.months; g("ancY").value = P.ancY; g("ancM").value = P.ancM;
   const lock = P.junior;
   [g("ancY"), g("ancM")].forEach(i => { i.readOnly = lock; i.style.background = lock ? "#f1f5f9" : "#fff"; });
@@ -2610,6 +2610,32 @@ function cancelEvaluation() {
   F.p = { CE: emptyPerson("CE"), SVT: emptyPerson("SVT") };
   ensureOpen(); SLOTS.forEach(syncIdentity); applySolo(); buildGrid(); updateEditBar(); saveForm(); refreshResume();
   window.scrollTo({ top: 0 }); toast("Évaluation annulée.", "info");
+}
+// Personnels évalués (cases Chef d'équipe / Servant) : un seul coché = évaluation individuelle (encart n°1)
+function drawSlot(s) {
+  const P = F.p[s]; if (!F.maneuver) return;
+  const th = opposite(themeOf(F.maneuver)), other = F.p[s === "CE" ? "SVT" : "CE"];
+  if (!P.questions.length) { P.questions = newQuestions(th, 2, P.fonction, new Set(other.questions.map(q => q.q))); P.qScores = P.questions.map(() => 2); }
+  if (!P.matName) { const mats = shuffle(MATERIEL[th]); P.matName = mats.find(m => m !== other.matName) || mats[0]; }
+}
+const filled = P => !!(String(P.name || "").trim() || Object.keys(P.cats || {}).length || String(P.pf || "").trim() || String(P.pa || "").trim());
+function setMdrRoles(keys) {
+  const want = ["CE", "SVT"].filter(k => keys.includes(k));
+  if (!want.length) { toast("Cochez au moins un personnel à évaluer.", "warning"); applySolo(); return; }
+  const cur = F.solo ? [F.p.CE.fonction] : ["CE", "SVT"];
+  if (want.join() === cur.join()) return;
+  if (want.length === 2) {
+    if (F.solo && F.p.CE.fonction === "SVT") { F.p.SVT = Object.assign(emptyPerson("SVT"), F.p.CE, { fonction: "SVT" }); F.p.CE = emptyPerson("CE"); }
+    F.p.CE.fonction = "CE"; F.p.SVT.fonction = "SVT"; F.solo = false;
+  } else {
+    const keep = want[0], dropSlot = keep === "CE" ? "SVT" : "CE";
+    if (!F.solo && filled(F.p[dropSlot]) && !confirm("Ne plus évaluer " + (dropSlot === "CE" ? "le chef d'équipe" : "le servant") + " ? Ses informations et ses notes seront retirées.")) { applySolo(); return; }
+    if (!F.solo && keep === "SVT") F.p.CE = Object.assign(emptyPerson("CE"), F.p.SVT, { fonction: "SVT" });
+    else if (F.solo && F.p.CE.fonction !== keep) F.p.CE = Object.assign(emptyPerson("CE"), { fonction: keep });
+    F.p.CE.fonction = keep; F.p.SVT = emptyPerson("SVT"); F.solo = true;
+  }
+  activeSlots().forEach(s => { drawSlot(s); enforceQuestionLevel(s); });
+  saveMeta(); SLOTS.forEach(syncIdentity); applySolo(); if (F.open || F.editingId != null) buildGrid(); saveForm();
 }
 function ensureOpen() { if (!F.open && F.editingId == null) { resetEvaluation(); F.open = true; F.seen = {}; openSecs = {}; saveForm(); } }
 /* Tire questions et matériels (opposés au thème de la manœuvre) ; reset = remet aussi les notes à zéro */
@@ -2850,6 +2876,7 @@ function endEdit() {
 function pushMeta() { $("sDate").value = meta.date; meta.cs = fillCS($("sCS"), meta.cs, false); $("evaluator").value = meta.evaluator; applySolo(); }
 function applySolo() {
   $("solo").checked = !!F.solo;
+  document.querySelectorAll('[name="mdr-role"]').forEach(c => { c.checked = !F.solo || F.p.CE.fonction === c.value; });
   $("idSVT").style.display = F.solo ? "none" : "";
   $("idGrid").className = F.solo ? "" : "grid2";
   $("idTitle").textContent = F.solo ? "Personnel évalué" : "Binôme évalué";
@@ -3438,6 +3465,7 @@ function wire() {
   $("sDate").addEventListener("change", e => { if (!e.target.value) { e.target.value = meta.date; return; } meta.date = e.target.value; EPODay.changed(); });
   $("sCS").addEventListener("change", e => { meta.cs = e.target.value; EPODay.allCs = false; EPODay.changed(); });
   $("evaluator").addEventListener("input", e => { meta.evaluator = up(e.target.value); saveFormSoon(); });
+  $("mdrWho").addEventListener("change", () => setMdrRoles([...document.querySelectorAll('[name="mdr-role"]:checked')].map(c => c.value)));
   $("solo").addEventListener("change", e => { F.solo = e.target.checked; applySolo(); saveMeta(); if (F.open || F.editingId != null) buildGrid(); saveFormSoon(); });
   $("btnCancelEdit").onclick = cancelEdit; $("btnBarCancel").onclick = cancelEdit; $("btnBarDiscard").onclick = cancelEvaluation;
   $("btnSave").onclick = saveAndShow;
