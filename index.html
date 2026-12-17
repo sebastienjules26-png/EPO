@@ -377,7 +377,8 @@ const LIBS = {
 };
 const KEY = { form: "epo_form", meta: "epo_meta", page: "epo_page", sub: "epo_sub_", noCache: "epo_sans_cache" };
 
-const TABS = ["ACCUEIL", "PARAMETRES", "SUIVI", "PLANCHE", "INC", "SSUAP", "TRANS", "ENCADREMENT", "REMISE", "OBSERVATIONS", "SYNTHESE", "BILAN", "C1"];
+// Onglets visibles : Page de garde, Paramètres, Incendie, SSUAP, Transmissions (Planche, Encadrement, Remise, Observations, Synthèse et Bilan retirés)
+const TABS = ["ACCUEIL", "PARAMETRES", "INC", "SSUAP", "TRANS"];
 const SUBTABS = { INC: ["MDR", "SUIVI"], ENCADREMENT: ["CCS", "SCCS", "CGI", "CT1"] };
 const SUB_DEFAULT = { INC: "MDR", SSUAP: "CA", ENCADREMENT: "CCS" };
 
@@ -2406,7 +2407,7 @@ function buildNav() {
   // Navigation = onglets du classeur PISTER, dans le même ordre
   const labels = {ACCUEIL:"Page de garde",PARAMETRES:"Paramètres",INC:"I · Incendie",SUIVI:"Suivi · INC MDR",PLANCHE:"P · Planche",SSUAP:"S · Secours à victime",TRANS:"T · Transmissions",ENCADREMENT:"E · Encadrement",REMISE:"R · Remise",OBSERVATIONS:"Observations",SYNTHESE:"Synthèse globale",BILAN:"Bilan détaillé",C1:"C1"};
   const icons = {ACCUEIL:"⌂",PARAMETRES:"⚙",INC:"＋",SUIVI:"▤",SSUAP:"✚",SYNTHESE:"◫",PLANCHE:"▱",TRANS:"◉",ENCADREMENT:"◇",REMISE:"▦",OBSERVATIONS:"✎",BILAN:"☰"};
-  $("tabs").innerHTML = '<span class="nav-heading">CLASSEUR PISTER</span>' + ["ACCUEIL","PARAMETRES","PLANCHE","INC","SSUAP","TRANS","ENCADREMENT","REMISE","OBSERVATIONS","SYNTHESE","BILAN"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<details class="future-nav"><summary>Autres modules <span>À venir</span></summary>' + TABS.filter(t=>!["ACCUEIL","PARAMETRES","PLANCHE","INC","SUIVI","SSUAP","TRANS","ENCADREMENT","REMISE","OBSERVATIONS","SYNTHESE","BILAN"].includes(t)).map(t=>`<button class="tab" role="tab" data-tab="${t}">${labels[t]}</button>`).join("") + '</details><div class="nav-foot">BOI · 2e GIS<br><span>Évaluation des manœuvres individuelles</span></div>';
+  $("tabs").innerHTML = '<span class="nav-heading">CLASSEUR PISTER</span>' + ["ACCUEIL","PARAMETRES","INC","SSUAP","TRANS"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + (TABS.some(t=>!["ACCUEIL","PARAMETRES","INC","SSUAP","TRANS"].includes(t)) ? '<details class="future-nav"><summary>Autres modules <span>À venir</span></summary>' + TABS.filter(t=>!["ACCUEIL","PARAMETRES","INC","SSUAP","TRANS"].includes(t)).map(t=>`<button class="tab" role="tab" data-tab="${t}">${labels[t]}</button>`).join("") + '</details>' : '') + '<div class="nav-foot">BOI · 2e GIS<br><span>Évaluation des manœuvres individuelles</span></div>';
   $("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) showTab(b.dataset.tab); });
   Object.keys(SUBTABS).forEach(p => {
     const box = $("subs-" + p);

@@ -11,7 +11,7 @@ const stored = () => JSON.parse(w.localStorage.getItem('epo_preview_pister_v1'))
 (async () => {
   // navigation = onglets du classeur
   const tabs = [...w.document.querySelectorAll('#tabs .tab')].map(b => b.dataset.tab);
-  assert.deepEqual(tabs.slice(0, 11), ['ACCUEIL', 'PARAMETRES', 'PLANCHE', 'INC', 'SSUAP', 'TRANS', 'ENCADREMENT', 'REMISE', 'OBSERVATIONS', 'SYNTHESE', 'BILAN']);
+  assert.deepEqual(tabs, ['ACCUEIL', 'PARAMETRES', 'INC', 'SSUAP', 'TRANS']);
   // nouveau dossier → page Paramètres
   w.document.querySelector('#pi-home [data-pi="new"]').click(); await sleep(20);
   assert.ok($('p-PARAMETRES').classList.contains('on'), 'Paramètres ouverts après création');

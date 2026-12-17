@@ -1,4 +1,4 @@
-const VERSION='epo-tablettes-v12-maj';
+const VERSION='epo-tablettes-v13-onglets';
 const CACHE=VERSION+'-'+self.registration.scope;
 const SHELL=['./','./index.html','./manifest.webmanifest','./install.js','./ssuap.js','./ssuap.css','./pister-core.js','./pister.js','./pister-template.js','./pister.css','./pister-book.js','./pister-book.css','./points-court.js','./suivi.css','./vendor/fflate.js','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 const LIBS=[
