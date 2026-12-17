@@ -63,6 +63,8 @@
   /* ---------- Ancienneté ---------- */
   const sen = r => r.junior ? 0 : (r.years === "" || r.years == null ? null : Number(r.years) + (Number(r.months) || 0) / 12);
   const senTxt = r => r.junior && !(Number(r.years) >= 1) ? "Moins d'un an" + (r.months ? ` (${r.months} mois)` : "") : (r.years === "" || r.years == null) ? "Non renseignée" : `${r.years} an${Number(r.years) > 1 ? "s" : ""}${Number(r.months) ? " " + r.months + " mois" : ""}`;
+  const ancOf = r => (r.ancY === "" || r.ancY == null) && (r.ancM === "" || r.ancM == null) ? null : (Number(r.ancY) || 0) + (Number(r.ancM) || 0) / 12;
+  const ancTxt = r => { const v = ancOf(r); if (v === null) return "Non renseignée"; const y = Number(r.ancY) || 0, m = Number(r.ancM) || 0; return y ? `${y} an${y > 1 ? "s" : ""}${m ? " " + m + " mois" : ""}` : `${m} mois`; };
   const isJr = r => r.junior || (sen(r) !== null && sen(r) < 1);
   const lines = s => String(s || "").split(/\n|;/).map(x => x.trim()).filter(Boolean);
 
@@ -78,6 +80,8 @@
         <div class="fld"><label for="il-${t}-name">Grade & nom</label><input type="text" id="il-${t}-name" placeholder="ex : CPL MARTIN" autocomplete="off"></div>
         <label>Ancienneté générale</label>
         <div class="row fld"><label class="chk"><input type="checkbox" id="il-${t}-junior"> &lt; 1 an</label><input type="number" id="il-${t}-years" min="0" max="40" step="1" placeholder="Ans" aria-label="Ancienneté générale, années"><input type="number" id="il-${t}-months" min="0" max="11" step="1" placeholder="Mois" aria-label="Ancienneté générale, mois"></div>
+        <label>Ancienneté dans la fonction</label>
+        <div class="row fld"><input type="number" id="il-${t}-ancY" min="0" max="40" step="1" placeholder="Ans" aria-label="Ancienneté dans la fonction, années"><input type="number" id="il-${t}-ancM" min="0" max="11" step="1" placeholder="Mois" aria-label="Ancienneté dans la fonction, mois"></div>
       </div>
       <div class="card"><h2>Note</h2>
         <div class="il-score"><input type="text" id="il-${t}-score" inputmode="decimal" autocomplete="off" placeholder="—" aria-label="Note sur 20"><span>/ 20</span></div>
@@ -93,7 +97,7 @@
     <div class="il-track" id="il-${t}-track" hidden>
       <div class="card"><div class="card-h"><span>Évaluations ${t} enregistrées</span></div>
         <div id="il-${t}-day"></div>
-        <div class="tools"><select id="il-${t}-sort" aria-label="Classer ou filtrer"><option value="chronoAsc">Plus ancien → plus récent</option><option value="chronoDesc">Plus récent → plus ancien</option><option value="scoreDesc">Note 20 → 0</option><option value="scoreAsc">Note 0 → 20</option><option value="nameAsc">Nom A → Z</option><option value="nameDesc">Nom Z → A</option><option value="yearsDesc">Ancienneté ↓</option><option value="yearsAsc">Ancienneté ↑</option><option value="gradeDesc">Grade ↓</option><option value="gradeAsc">Grade ↑</option><option value="onlyJunior">Moins d'un an</option></select><input type="search" id="il-${t}-q" placeholder="Rechercher nom, CS, évaluateur…" aria-label="Rechercher"></div>
+        <div class="tools"><select id="il-${t}-sort" aria-label="Classer ou filtrer"><option value="chronoAsc">Plus ancien → plus récent</option><option value="chronoDesc">Plus récent → plus ancien</option><option value="scoreDesc">Note 20 → 0</option><option value="scoreAsc">Note 0 → 20</option><option value="nameAsc">Nom A → Z</option><option value="nameDesc">Nom Z → A</option><option value="yearsDesc">Ancienneté ↓</option><option value="yearsAsc">Ancienneté ↑</option><option value="ancDesc">Ancienneté fonction ↓</option><option value="ancAsc">Ancienneté fonction ↑</option><option value="gradeDesc">Grade ↓</option><option value="gradeAsc">Grade ↑</option><option value="onlyJunior">Moins d'un an</option></select><input type="search" id="il-${t}-q" placeholder="Rechercher nom, CS, évaluateur…" aria-label="Rechercher"></div>
         <div class="sv-list" id="il-${t}-list"></div>
         <details class="collective-details"><summary>Statistiques et bilan collectif</summary><div class="sth" style="margin-top:10px">Indicateurs globaux</div><div class="stats" id="il-${t}-st-glob"></div><div class="sth">Anciennetés moyennes</div><div class="stats" id="il-${t}-st-sen"></div><div class="sth">Parts de notes &lt; 14 et &lt; 10</div><div class="stats" id="il-${t}-st-pct"></div><div class="sth">Bilan collectif</div><div class="grid2"><div class="col-ok"><h4>3 POINTS FORTS COLLECTIFS</h4><ul id="il-${t}-gForts"></ul></div><div class="col-ko"><h4>3 POINTS FAIBLES COLLECTIFS</h4><ul id="il-${t}-gFaibles"></ul></div></div></details>
       </div>
@@ -104,12 +108,12 @@
   const F = (t, k) => $(`il-${t}-${k}`);
   const draftKey = t => "draft_" + t;
   function readForm(t) {
-    return { evaluator: F(t, "evaluator").value, name: F(t, "name").value, junior: F(t, "junior").checked, years: F(t, "years").value, months: F(t, "months").value,
+    return { evaluator: F(t, "evaluator").value, name: F(t, "name").value, junior: F(t, "junior").checked, years: F(t, "years").value, months: F(t, "months").value, ancY: F(t, "ancY").value, ancM: F(t, "ancM").value,
       score: F(t, "score").value, forts: F(t, "forts").value, faibles: F(t, "faibles").value, com: F(t, "com").value };
   }
   function fillForm(t, d) {
     F(t, "evaluator").value = d.evaluator || ""; F(t, "name").value = d.name || ""; F(t, "junior").checked = !!d.junior;
-    F(t, "years").value = d.years ?? ""; F(t, "months").value = d.months ?? ""; F(t, "score").value = d.score ?? "";
+    F(t, "years").value = d.years ?? ""; F(t, "months").value = d.months ?? ""; F(t, "ancY").value = d.ancY ?? ""; F(t, "ancM").value = d.ancM ?? ""; F(t, "score").value = d.score ?? "";
     F(t, "forts").value = d.forts || ""; F(t, "faibles").value = d.faibles || ""; F(t, "com").value = d.com || "";
   }
   function session(t) {
@@ -120,12 +124,13 @@
   }
   function autoJunior(t, field) {
     const y = F(t, "years"), mo = F(t, "months"), j = F(t, "junior");
-    if (field === "junior") { if (j.checked) { y.value = 0; } return; }
+    const a = F(t, "ancY"), am = F(t, "ancM"), zeroAnc = () => { if (a.value.trim() === "" && am.value.trim() === "") a.value = 0; };
+    if (field === "junior") { if (j.checked) { y.value = 0; zeroAnc(); } return; }
     const yb = y.value.trim() === "", mb = mo.value.trim() === "";
     if (yb && mb) return;
     const v = yb ? 0 : parseFloat(y.value.replace(",", "."));
     if (!isFinite(v)) return;
-    j.checked = v < 1; if (j.checked && yb) y.value = 0;
+    j.checked = v < 1; if (j.checked && yb) y.value = 0; if (j.checked) zeroAnc();
   }
   function validate(t, d) {
     const m = M(), r = editing[t] && all().find(x => x.id === editing[t]);
@@ -133,7 +138,8 @@
     if (!r && !m.cs) return "Choisissez le CS dans l'accueil.";
     if (!d.evaluator.trim()) return "Renseignez l'évaluateur.";
     if (!d.name.trim()) return "Renseignez le grade et le nom du manœuvrant.";
-    if (!d.junior && d.years === "" && d.months === "") return "Renseignez l'ancienneté générale (ou cochez < 1 an).";
+    // anciennetés facultatives : contrôle seulement si les deux sont renseignées
+    if ((d.ancY !== "" || d.ancM !== "") && (d.junior || d.years !== "" || d.months !== "") && sen({ years: d.ancY, months: d.ancM }) > sen({ junior: false, years: d.junior && d.years === "" ? 0 : d.years, months: d.months }) + 1e-9) return "L'ancienneté dans la fonction ne peut pas dépasser l'ancienneté générale.";
     const s = parseFloat(String(d.score).replace(",", "."));
     if (!isFinite(s) || s < 0 || s > 20) return "Notez la manœuvre entre 0 et 20.";
     return "";
@@ -147,6 +153,7 @@
       schemaVersion: 1, id: old ? old.id : uid(), type: t, date: old ? old.date : m.date, cs: old ? old.cs : upper(m.cs),
       evaluator: upper(d.evaluator), name: upper(d.name), junior: !!d.junior,
       years: d.junior && d.years === "" ? 0 : (d.years === "" ? "" : Number(d.years)), months: d.months === "" ? "" : Number(d.months),
+      ancY: d.ancY === "" ? (d.ancM === "" ? "" : 0) : Number(d.ancY), ancM: d.ancM === "" ? "" : Number(d.ancM),
       score: Math.round(parseFloat(String(d.score).replace(",", ".")) * 10) / 10,
       forts: d.forts.trim(), faibles: d.faibles.trim(), com: d.com.trim(),
       createdAt: old ? old.createdAt || now : now, updatedAt: now
@@ -176,6 +183,7 @@
       scoreDesc: () => rows.sort((a, b) => nl(a.score, b.score, -1)), scoreAsc: () => rows.sort((a, b) => nl(a.score, b.score, 1)),
       nameAsc: () => rows.sort(cn), nameDesc: () => rows.sort((a, b) => cn(b, a)),
       yearsDesc: () => rows.sort((a, b) => nl(sen(a), sen(b), -1) || cn(a, b)), yearsAsc: () => rows.sort((a, b) => nl(sen(a), sen(b), 1) || cn(a, b)),
+      ancDesc: () => rows.sort((a, b) => nl(ancOf(a), ancOf(b), -1) || cn(a, b)), ancAsc: () => rows.sort((a, b) => nl(ancOf(a), ancOf(b), 1) || cn(a, b)),
       gradeDesc: () => rows.sort((a, b) => gr(b.name) - gr(a.name) || cn(a, b)), gradeAsc: () => rows.sort((a, b) => gr(a.name) - gr(b.name) || cn(a, b)),
       onlyJunior: () => { rows = rows.filter(isJr).sort(ch); }
     };
@@ -191,7 +199,7 @@
       ${P.html(fo, fa, 3)}
       ${r.com ? `<p class="sv-rem"><b>Remarques :</b> ${E(r.com)}</p>` : ""}
       <details class="sv-more"><summary>Détails</summary><div class="sv-body">
-        <div class="sv-facts"><div><span>Date</span><b>${E(fmtD(r.date))}</b></div><div><span>CS</span><b>${E(r.cs)}</b></div><div><span>Évaluateur</span><b>${E(r.evaluator)}</b></div><div><span>Ancienneté</span><b>${E(senTxt(r))}</b></div><div><span>Module</span><b>${E(r.type)}</b></div></div>
+        <div class="sv-facts"><div><span>Date</span><b>${E(fmtD(r.date))}</b></div><div><span>CS</span><b>${E(r.cs)}</b></div><div><span>Évaluateur</span><b>${E(r.evaluator)}</b></div><div><span>Ancienneté</span><b>${E(senTxt(r))}</b></div><div><span>Anc. fonction</span><b>${E(ancTxt(r))}</b></div><div><span>Module</span><b>${E(r.type)}</b></div></div>
         ${isJr(r) || r.pending ? `<div class="sv-flags">${isJr(r) ? '<span class="jr">&lt; 1 an</span>' : ""}${r.pending ? '<span class="wait">En attente d\'envoi</span>' : ""}</div>` : ""}
         <div class="sv-full"><div><h4>Points forts</h4><ul>${full(fo)}</ul></div><div><h4>Points faibles</h4><ul>${full(fa)}</ul></div></div>
         <div class="sv-actions"><button type="button" class="btn ghost sm" data-il-edit="${E(r.id)}" data-il-type="${r.type}">Modifier</button><button type="button" class="btn danger sm" data-il-del="${E(r.id)}" data-il-type="${r.type}">Supprimer</button></div>
@@ -203,7 +211,7 @@
     const sc = list.map(r => r.score).filter(v => isFinite(v)), jr = list.filter(isJr), scj = jr.map(r => r.score), scn = list.filter(r => !isJr(r)).map(r => r.score);
     const box = (id, items) => { const el = F(t, id); if (el) el.innerHTML = items.map(([a, v, c]) => `<div class="stat"><span>${a}</span><b${c ? ` style="color:${c}"` : ""}>${v}</b></div>`).join(""); };
     box("st-glob", [["Évaluations", list.length], ["Moy. (hors < 1 an)", f1(avg(scn), "/ 20")], ["Moy. (tous)", f1(avg(sc), "/ 20")], ["Moyenne < 1 an", f1(avg(scj), "/ 20"), "#b45309"], ["Note max", f1(sc.length ? Math.max(...sc) : null, "/ 20"), "var(--ok)"], ["Note min", f1(sc.length ? Math.min(...sc) : null, "/ 20"), "var(--bad)"]]);
-    box("st-sen", [["Anc. générale moyenne", f1(avg(list.map(sen).filter(v => v !== null)), "ans")], ["Moins d'un an", jr.length]]);
+    box("st-sen", [["Anc. générale moyenne", f1(avg(list.map(sen).filter(v => v !== null)), "ans")], ["Anc. fonction moyenne", f1(avg(list.map(ancOf).filter(v => v !== null)), "ans")], ["Moins d'un an", jr.length]]);
     box("st-pct", [["% global < 14", pc(frac(sc, 14)), "var(--warn)"], ["% global < 10", pc(frac(sc, 10)), "var(--bad)"], ["% < 1 an < 14", pc(frac(scj, 14)), "var(--warn)"], ["% < 1 an < 10", pc(frac(scj, 10)), "var(--bad)"]]);
     const count = key => { const c = {}; list.forEach(r => new Set(lines(r[key]).map(x => x.toLowerCase())).forEach(x => { c[x] = (c[x] || { n: 0, l: lines(r[key]).find(y => y.toLowerCase() === x) }); c[x].n++; })); return Object.values(c).sort((a, b) => b.n - a.n).slice(0, 3); };
     const li = a => a.length ? a.map(x => `<li><b>${E(x.l)}</b> (${x.n} obs.)</li>`).join("") : "<li>Données insuffisantes.</li>";
