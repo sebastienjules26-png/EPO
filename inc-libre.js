@@ -155,8 +155,8 @@
     if (typeof meta !== "undefined") meta.evaluator = d.evaluator;
     editing[t] = null; localStorage.removeItem(prefix + draftKey(t));
     fillForm(t, { evaluator: d.evaluator }); session(t);
-    say(`Évaluation ${t} de ${rec.name} enregistrée (${String(rec.score).replace(".", ",")}/20).`, "success");
-    setView(t, "track");
+    say(`Évaluation ${t} de ${rec.name} enregistrée (${String(rec.score).replace(".", ",")}/20). Nouvelle évaluation prête.`, "success");
+    setView(t, "eval"); window.scrollTo({ top: 0 });
   }
   function startEdit(t, id) {
     const r = all().find(x => x.id === id); if (!r) return;

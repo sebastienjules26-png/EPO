@@ -345,7 +345,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
   <div id="barTxt"></div>
   <button class="btn ghost" id="btnBarCancel" hidden>Annuler la modification</button>
   <button class="btn ghost" id="btnBarDiscard">Annuler l’évaluation</button>
-  <button class="btn green" id="btnSave">ENREGISTRER & VOIR LE BILAN ✓</button>
+  <button class="btn green" id="btnSave">ENREGISTRER L’ÉVALUATION ✓</button>
 </div>
 
 <script src="./points-court.js"></script>
@@ -2821,7 +2821,7 @@ function updateEditBar() {
   $("editbar").style.display = on ? "flex" : "none";
   $("btnBarCancel").hidden = !on; $("btnBarDiscard").hidden = on; $("evalFld").hidden = on; $("soloFld").hidden = on;
   $("idTitle").textContent = on ? "Personnels évalués (modifiables)" : (F.solo ? "Personnel évalué" : "Binôme évalué");
-  $("btnSave").textContent = on ? "ENREGISTRER LES MODIFICATIONS ✓" : "ENREGISTRER & VOIR LE BILAN ✓";
+  $("btnSave").textContent = on ? "ENREGISTRER LES MODIFICATIONS ✓" : "ENREGISTRER L’ÉVALUATION ✓";
   $("lockNote").hidden = !(on && F.scoresLocked);
   if (on) {
     const M = F.editMeta || meta;
@@ -2955,7 +2955,7 @@ function saveAndShow() {
     const full = Object.assign({}, cur, ch); delete full.id; delete full.__pending;
     shown = Object.assign({ id }, full);
     if (!Object.keys(ch).length) {
-      endEdit(); showRecap(shown); toast("Aucune modification à enregistrer.", "info"); return;
+      endEdit(); goMDR(); toast("Aucune modification à enregistrer.", "info"); return;
     }
     ch.modifiedAt = new Date();
     entry = { op: "update", data: ch, full: Object.assign({}, full, { modifiedAt: ch.modifiedAt }) };
@@ -2972,7 +2972,8 @@ function saveAndShow() {
   else { F.open = false; F.seen = {}; F.p = { CE: emptyPerson("CE"), SVT: emptyPerson("SVT") }; saveForm(); }
   saveMeta(); pushMeta(); SLOTS.forEach(syncIdentity);
   mergePending(); renderTable();
-  showRecap(shown); refreshResume();
+  // nouvelle évaluation vierge (le bilan reste accessible depuis le suivi)
+  F.open = false; ensureOpen(); goMDR(); SLOTS.forEach(syncIdentity); applySolo(); buildGrid(); updateEditBar(); refreshResume();
 
   const what = isEdit ? "Évaluation modifiée" : "Évaluation enregistrée";
   let done = false, late = false;

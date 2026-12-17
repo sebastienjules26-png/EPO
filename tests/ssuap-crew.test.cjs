@@ -26,6 +26,6 @@ assert.match(d.getElementById('ss-save').textContent,/2 évaluations/);
 d.getElementById('ss-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
 const q=JSON.parse(w.localStorage.getItem('epo_preview_ssuap_queue'));const recs=Object.values(q).map(x=>x.record);
 assert.equal(recs.length,1,'enregistré : '+d.getElementById('ss-validation').textContent);assert.equal(recs[0].people.length,2);assert.deepEqual(recs[0].people.map(p=>p.role),['CA','E1']);
-assert.match(d.getElementById('ss-receipt').textContent,/Les 2 évaluations/);
+assert.equal(d.querySelector('[data-index="0"][data-identity="name"]').value,'','nouvelle évaluation vierge');assert.equal(draft().people.length,3);
 assert.equal(w.EPO_SSUAP.rowsSS().length,2);
 assert.deepEqual(errors,[]);console.log('PASS cases à cocher CA / EQ1 / EQ2 : choix, confirmation, sans CA, nom dans le titre, enregistrement');

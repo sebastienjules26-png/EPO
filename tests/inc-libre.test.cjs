@@ -14,7 +14,7 @@ set('il-CGI-score','15,5');set('il-CGI-forts','Bonne reconnaissance\nOrdres clai
 d.querySelector('[data-il-save="CGI"]').click();
 const rows=api.rowsOf('CGI');assert.equal(rows.length,1);assert.equal(rows[0].score,15.5);assert.equal(rows[0].name,'CPL MARTIN');assert.equal(rows[0].cs,'PARM');assert.equal(rows[0].junior,true);assert.equal(rows[0].ancM,5);assert(d.getElementById('il-CGI-list').textContent.includes('5 mois'));
 assert.equal(api.rowsOf('CT1').length,0);
-assert(!d.getElementById('il-CGI-track').hidden);assert.equal(d.querySelectorAll('#il-CGI-list .sv-card').length,1);
+assert(d.getElementById('il-CGI-track').hidden,'reste sur Évaluation');assert.equal(d.getElementById('il-CGI-name').value,'','formulaire vierge');api.setView('CGI','track');assert.equal(d.querySelectorAll('#il-CGI-list .sv-card').length,1);
 assert(!d.getElementById('il-CGI-com'));
 assert(d.getElementById('il-CGI-gForts').textContent.includes('BONNE RECONNAISSANCE'));
 d.querySelector('[data-il-edit]').click();assert.equal(d.getElementById('il-CGI-name').value,'CPL MARTIN');set('il-CGI-score','12');d.querySelector('[data-il-save="CGI"]').click();
