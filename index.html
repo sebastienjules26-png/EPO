@@ -231,7 +231,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
   </section>
 
   <!-- INC -->
-  <section class="page" id="p-INC"><div class="page-intro"><div class="eyebrow">ÉVALUATION / INCENDIE & NRBC</div><h2>Incendie</h2><p>Choisissez le type d’évaluation, puis évaluez ou consultez le suivi.</p></div>
+  <section class="page" id="p-INC"><div class="page-intro"><h2>Incendie</h2></div>
     <div class="section-tabs" role="tablist" aria-label="Évaluations incendie"><button type="button" class="section-tab on" role="tab" aria-selected="true" data-section="MDR">MDR</button><button type="button" class="section-tab" role="tab" aria-selected="false" data-section="CT1">CT1</button><button type="button" class="section-tab" role="tab" aria-selected="false" data-section="CGI">CGI</button><button type="button" class="section-tab" role="tab" aria-selected="false" data-section="OGC">OGC</button></div>
     <div class="section-panel" id="inc-sec-CT1" hidden><div class="card soon-card"><h2>CT1</h2><p class="muted">Ce module d’évaluation arrive bientôt. En attendant, utilisez MDR.</p></div></div>
     <div class="section-panel" id="inc-sec-CGI" hidden><div class="card soon-card"><h2>CGI</h2><p class="muted">Ce module d’évaluation arrive bientôt. En attendant, utilisez MDR.</p></div></div>
@@ -344,6 +344,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
 <div class="scorebar" id="bar">
   <div id="barTxt"></div>
   <button class="btn ghost" id="btnBarCancel" hidden>Annuler la modification</button>
+  <button class="btn ghost" id="btnBarDiscard">Annuler l’évaluation</button>
   <button class="btn green" id="btnSave">ENREGISTRER & VOIR LE BILAN ✓</button>
 </div>
 
@@ -2601,6 +2602,15 @@ function resetEvaluation() {
   F.maneuver = ""; F.family = "";
   SLOTS.forEach(s => Object.assign(F.p[s], { cats: {}, qScores: [], questions: [], matName: "", matScores: [0, 0, 0, 0, 0], elim: false, com: "", pf: "", pa: "", noQ3: false }));
 }
+// Annuler l'évaluation en cours : tout est effacé (personnels, manœuvre, notes, points) ; la session reste
+function cancelEvaluation() {
+  if (F.editingId != null) return cancelEdit();
+  if (!confirm("Annuler l'évaluation en cours ?\n\nLes personnels, la manœuvre, les notes et les points saisis seront effacés. Rien n'est enregistré.")) return;
+  F.open = false; F.seen = {}; F.solo = false;
+  F.p = { CE: emptyPerson("CE"), SVT: emptyPerson("SVT") };
+  ensureOpen(); SLOTS.forEach(syncIdentity); applySolo(); buildGrid(); updateEditBar(); saveForm(); refreshResume();
+  window.scrollTo({ top: 0 }); toast("Évaluation annulée.", "info");
+}
 function ensureOpen() { if (!F.open && F.editingId == null) { resetEvaluation(); F.open = true; F.seen = {}; openSecs = {}; saveForm(); } }
 /* Tire questions et matériels (opposés au thème de la manœuvre) ; reset = remet aussi les notes à zéro */
 function drawAll(reset) {
@@ -2809,7 +2819,7 @@ function syncBar() { setBar(mdrEvalVisible() && (F.open || F.editingId != null))
 function updateEditBar() {
   const on = F.editingId != null;
   $("editbar").style.display = on ? "flex" : "none";
-  $("btnBarCancel").hidden = !on; $("evalFld").hidden = on; $("soloFld").hidden = on;
+  $("btnBarCancel").hidden = !on; $("btnBarDiscard").hidden = on; $("evalFld").hidden = on; $("soloFld").hidden = on;
   $("idTitle").textContent = on ? "Personnels évalués (modifiables)" : (F.solo ? "Personnel évalué" : "Binôme évalué");
   $("btnSave").textContent = on ? "ENREGISTRER LES MODIFICATIONS ✓" : "ENREGISTRER & VOIR LE BILAN ✓";
   $("lockNote").hidden = !(on && F.scoresLocked);
@@ -3428,7 +3438,7 @@ function wire() {
   $("sCS").addEventListener("change", e => { meta.cs = e.target.value; EPODay.allCs = false; EPODay.changed(); });
   $("evaluator").addEventListener("input", e => { meta.evaluator = up(e.target.value); saveFormSoon(); });
   $("solo").addEventListener("change", e => { F.solo = e.target.checked; applySolo(); saveMeta(); if (F.open || F.editingId != null) buildGrid(); saveFormSoon(); });
-  $("btnCancelEdit").onclick = cancelEdit; $("btnBarCancel").onclick = cancelEdit;
+  $("btnCancelEdit").onclick = cancelEdit; $("btnBarCancel").onclick = cancelEdit; $("btnBarDiscard").onclick = cancelEvaluation;
   $("btnSave").onclick = saveAndShow;
   // grille
   $("grid").addEventListener("input", onGridInput);

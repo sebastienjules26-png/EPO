@@ -91,7 +91,7 @@
         <div class="card il-w"><h2>Points à améliorer</h2><textarea id="il-${t}-faibles" rows="5" placeholder="Un point par ligne"></textarea></div>
       </div>
       <p class="ss-error" id="il-${t}-error" role="status"></p>
-      <div class="il-actions"><button type="button" class="btn ghost" data-il-cancel="${t}" id="il-${t}-cancel" hidden>Annuler la correction</button><button type="button" class="btn red block" data-il-save="${t}">Enregistrer l'évaluation ${t}</button></div>
+      <div class="il-actions"><button type="button" class="btn ghost" data-il-cancel="${t}" id="il-${t}-cancel">Annuler l’évaluation</button><button type="button" class="btn red block" data-il-save="${t}">Enregistrer l'évaluation ${t}</button></div>
     </div>
     <div class="il-track" id="il-${t}-track" hidden>
       <div class="card"><div class="card-h"><span>Évaluations ${t} enregistrées</span></div>
@@ -118,7 +118,7 @@
     const r = editing[t] && all().find(x => x.id === editing[t]);
     const m = M(), d = r ? r.date : m.date, c = r ? r.cs : m.cs;
     F(t, "session").innerHTML = `${r ? "Session de l'évaluation corrigée" : "Session de l'accueil"} : <b>${E(fmtD(d) || "date à choisir")}</b> · <b>${E(c || "CS à choisir dans l'accueil")}</b>`;
-    F(t, "editing").hidden = !r; F(t, "cancel").hidden = !r;
+    F(t, "editing").hidden = !r; F(t, "cancel").textContent = r ? "Annuler la modification" : "Annuler l’évaluation";
   }
   function autoJunior(t, field) {
     // plus de case « < 1 an » : on complète seulement « Ans » à 0 quand seuls les mois sont saisis
@@ -163,7 +163,16 @@
     editing[t] = id; fillForm(t, r); session(t); F(t, "error").textContent = ""; setView(t, "eval");
     F(t, "name").scrollIntoView({ block: "center", behavior: "smooth" });
   }
-  function cancelEdit(t) { editing[t] = null; fillForm(t, load(draftKey(t), { evaluator: M().evaluator || "" })); session(t); }
+  // Annuler : une modification garde la dernière version enregistrée ; une évaluation en cours est effacée
+  function cancelEdit(t) {
+    const wasEdit = !!editing[t];
+    if (!confirm(wasEdit ? "Annuler la modification ?\n\nLa dernière version enregistrée est conservée." : "Annuler l'évaluation en cours ?\n\nTout ce qui a été saisi sera effacé. Rien n'est enregistré.")) return;
+    const ev = F(t, "evaluator").value;
+    editing[t] = null; localStorage.removeItem(prefix + draftKey(t));
+    fillForm(t, { evaluator: ev }); F(t, "error").textContent = ""; session(t);
+    say(wasEdit ? "Modification annulée : la dernière version enregistrée est conservée." : "Évaluation annulée.", "info");
+    if (wasEdit) setView(t, "track");
+  }
 
   /* ---------- Suivi ---------- */
   function sortRows(rows, mode) {

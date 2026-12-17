@@ -311,3 +311,7 @@ body{
 .ss-person-heading h3{font-family:var(--head);font-size:24px!important}
 .ss-who-name{color:var(--bleu);font-weight:700}
 .ss-crew.solo{grid-template-columns:1fr!important;max-width:620px}
+.ss-who input{position:static!important;opacity:1!important;width:22px!important;height:22px!important;flex:none;accent-color:var(--bleu)}
+.ss-who label:first-of-type input{accent-color:var(--rouge)}
+.ss-who span,.ss-who input:checked+span{display:inline!important;min-height:0!important;padding:0!important;border:0!important;background:none!important;font-size:15px!important;justify-content:flex-start}
+.ss-who label:not(:has(input:checked)){opacity:.7;background:rgba(255,255,255,.6)!important;border-color:rgba(20,38,61,.12)!important}
