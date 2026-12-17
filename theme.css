@@ -321,3 +321,10 @@ body{
 @media(max-width:760px){.mobile-credit{display:block}}
 .sv-src{display:block;font-family:"Barlow",sans-serif;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--rouge);margin-bottom:2px}
 .nav-icon svg{display:block;width:18px;height:18px}
+/* Icône de l'onglet devant le titre de la page */
+.page-intro h2{display:flex;align-items:center;gap:14px}
+.page-icon{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;flex:none;border-radius:16px;font-size:26px;line-height:1;color:#fff;-webkit-text-fill-color:#fff;background:linear-gradient(135deg,var(--rouge),var(--bleu));box-shadow:0 10px 24px -10px rgba(11,29,51,.6)}
+.page-icon svg{width:28px;height:28px;display:block}
+#p-SSUAP .page-icon{background:linear-gradient(135deg,var(--bleu-l),var(--nuit-3))}
+#p-TRANS .page-icon{background:linear-gradient(135deg,var(--nuit-3),var(--laiton))}
+@media(max-width:760px){.page-icon{width:42px;height:42px;border-radius:13px;font-size:21px}.page-icon svg{width:22px;height:22px}}
