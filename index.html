@@ -217,16 +217,14 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
 <main>
   <!-- ACCUEIL -->
   <section class="page" id="p-ACCUEIL">
-    <div class="welcome"><div><div class="eyebrow">EPO / 2e GIS</div><h2>Bien préparer.<br>Mieux évaluer.</h2><p>Votre espace pour conduire les évaluations,<br>suivre les acquis et accompagner la progression.</p><button class="btn red" id="homeStart">Préparer une évaluation <span aria-hidden="true">↗</span></button></div><div class="welcome-art" aria-hidden="true"><div class="art-orbit"></div><div class="art-sheet"><span>ÉVALUATION INDIVIDUELLE</span><b>Les acquis<br>en perspective.</b><i></i><i></i><i></i><div>INCENDIE & NRBC <strong>✓</strong></div></div></div></div>
     <div class="home-layout"><div class="card session-card">
       <h2><span>Votre session</span><span class="pill">01 · Préparer</span></h2>
       <div class="grid2">
         <div><label for="sDate">Date de l'évaluation</label><input type="date" id="sDate"></div>
-        <div><label for="sCS">Centre de secours</label><input type="text" id="sCS" placeholder="ex : CS PARMENTIER"></div>
+        <div><label for="sCS">Centre de secours</label><select id="sCS" class="cs-select"></select></div>
       </div>
       <p class="muted" style="margin-top:12px">La date et le centre sont repris automatiquement dans vos prochaines évaluations.</p>
     </div><aside class="card guide-card"><div class="eyebrow">UN PARCOURS SIMPLE</div><ol><li><b>Préparer la session</b><span>Renseignez la date et le centre.</span></li><li><b>Évaluer sur le terrain</b><span>Identifiez les personnels, puis notez la manœuvre.</span></li><li><b>Faire le point</b><span>Enregistrez et partagez le bilan.</span></li></ol></aside></div>
-    <div class="home-bottom"><div><div class="eyebrow">VOTRE ACTIVITÉ</div><h3>Les résultats, au même endroit.</h3><p>Historique, bilans individuels et indicateurs collectifs.</p></div><button class="btn ghost" id="homeTracking">Consulter le suivi →</button></div>
     <div class="home-bottom noprint"><div><div class="eyebrow">SUR VOTRE TABLETTE</div><h3>EPO, à portée de main.</h3><p>Ajoutez l’application à votre écran d’accueil.</p></div><button class="btn" id="installEpo">Installer EPO</button></div>
     <div id="homeDraft" class="resume" hidden><span>Une évaluation non enregistrée vous attend.</span><button class="btn" id="homeResume">Reprendre l’évaluation →</button></div>
   </section>
@@ -268,6 +266,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
             <button class="btn danger sm" id="btnClear">Tout effacer</button>
             <input type="file" id="fileRestore" accept=".json,application/json" hidden></div></details>
           </span></div>
+        <div id="incDay"></div>
         <div class="tools">
           <select id="sort" aria-label="Classer ou filtrer">
             <option value="chronoAsc">Plus ancien → plus récent</option>
@@ -330,7 +329,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
       <button class="btn ghost sm" id="btnCancelEdit">Annuler la modification</button>
       <div class="emeta">
         <div><label for="eDate">Date</label><input type="date" id="eDate"></div>
-        <div><label for="eCS">CS</label><input type="text" id="eCS"></div>
+        <div><label for="eCS">CS</label><select id="eCS" class="cs-select"></select></div>
         <div><label for="eEval">Évaluateur</label><input type="text" id="eEval"></div>
       </div>
     </div>
@@ -2211,6 +2210,29 @@ const F = {
   p: { CE: emptyPerson("CE"), SVT: emptyPerson("SVT") }
 };
 const meta = { date: "", cs: "", evaluator: "" };
+// Centres de secours du 2e GIS (codes de l'appli Cartes G2) : saisie libre impossible
+const CS_G2 = ["BLAN","CHLY","CHOI","CHPY","CHTO","CRET","IVRY","MALF","MASS","NATI","NOGT","NOIS","PARM","POIS","ROUS","RUNG","SEVI","STMR","SUCY","VIJF","VILC","VINC","VISG","VITR"];
+function fillCS(sel, value, keepOther) {
+  const v = up(value || "").trim(), extra = keepOther && v && !CS_G2.includes(v) ? [v] : [];
+  sel.innerHTML = '<option value="">Choisir le CS…</option>' + [...CS_G2, ...extra].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  sel.value = CS_G2.includes(v) || extra.length ? v : "";
+  return sel.value;
+}
+// Date de la session : celle du jour à l'ouverture ; elle choisit aussi les évaluations affichées dans les suivis
+const EPODay = window.EPODay = {
+  all: false,
+  date: () => meta.date || todayLocal(),
+  filter(list) { return EPODay.all ? list : list.filter(i => String(i.date || "") === EPODay.date()); },
+  bar() {
+    return `<div class="day-bar"><label>Évaluations du <input type="date" data-day-date value="${esc(EPODay.date())}"${EPODay.all ? " disabled" : ""}></label><label class="chk"><input type="checkbox" data-day-all${EPODay.all ? " checked" : ""}> Toutes les dates</label></div>`;
+  },
+  changed() { pushMeta(); saveFormSoon(); renderTable(); window.dispatchEvent(new Event("epo:session")); }
+};
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.matches && t.matches("[data-day-date]") && t.value) { meta.date = t.value; EPODay.changed(); }
+  if (t.matches && t.matches("[data-day-all]")) { EPODay.all = t.checked; EPODay.changed(); }
+});
 
 function saveMeta() { meta.solo = F.solo; lsSet(KEY.meta, JSON.stringify(meta)); }
 let saveT = null;
@@ -2738,7 +2760,7 @@ function updateEditBar() {
   if (on) {
     const M = F.editMeta || meta;
     $("editInfo").textContent = [fmtDate(M.date), F.p.CE.name, F.solo ? "" : F.p.SVT.name].filter(Boolean).join(" · ");
-    $("eDate").value = M.date || ""; $("eCS").value = M.cs || ""; $("eEval").value = M.evaluator || "";
+    $("eDate").value = M.date || ""; fillCS($("eCS"), M.cs, true); $("eEval").value = M.evaluator || "";
   }
 }
 function updateEditInfo() { if (F.editMeta) $("editInfo").textContent = [fmtDate(F.editMeta.date), F.p.CE.name, F.solo ? "" : F.p.SVT.name].filter(Boolean).join(" · "); }
@@ -2758,7 +2780,7 @@ function endEdit() {
   }
   saveForm(); pushMeta(); SLOTS.forEach(syncIdentity); updateEditBar();
 }
-function pushMeta() { $("sDate").value = meta.date; $("sCS").value = meta.cs; $("evaluator").value = meta.evaluator; applySolo(); }
+function pushMeta() { $("sDate").value = meta.date; meta.cs = fillCS($("sCS"), meta.cs, false); $("evaluator").value = meta.evaluator; applySolo(); }
 function applySolo() {
   $("solo").checked = !!F.solo;
   $("idSVT").style.display = F.solo ? "none" : "";
@@ -2979,9 +3001,11 @@ function renderTable() {
   if (active && active.classList && active.classList.contains("cell") && active.closest("#tbody") && window.__rendered) { window.__defer = true; return; }
   window.__rendered = true;
   const tb = $("tbody");
+  if ($("incDay")) $("incDay").innerHTML = EPODay.bar();
   if (!records.length) { tb.innerHTML = '<tr><td colspan="1" class="empty">Aucune évaluation enregistrée.</td></tr>'; stats([]); return; }
-  let list = flatten();
+  let list = EPODay.filter(flatten());
   stats(list);
+  if (!list.length) { tb.innerHTML = `<tr><td colspan="1" class="empty">Aucune évaluation le ${esc(fmtDate(EPODay.date()))}. Changez la date ou cochez « Toutes les dates ».</td></tr>`; return; }
   const best = Math.max(...list.map(i => i.score)), total = list.length;
   const mode = $("sort").value;
   const sorts = {
@@ -3341,15 +3365,13 @@ function doExport() {
    16. DÉMARRAGE
    ============================================================ */
 function wire() {
-  $("homeStart").onclick = () => goMDR();
-  $("homeTracking").onclick = () => showTab("SUIVI");
   $("homeResume").onclick = resumeEvaluation;
   // identification
   ["CE", "SVT"].forEach(s => { $("id" + s).innerHTML = identityHTML(s); });
   ["idCE", "idSVT"].forEach(id => { $(id).addEventListener("input", onIdentityInput); $(id).addEventListener("change", onIdentityInput); });
   // session
-  $("sDate").addEventListener("input", e => { meta.date = e.target.value; saveFormSoon(); });
-  $("sCS").addEventListener("input", e => { meta.cs = up(e.target.value); saveFormSoon(); });
+  $("sDate").addEventListener("change", e => { if (!e.target.value) { e.target.value = meta.date; return; } meta.date = e.target.value; EPODay.changed(); });
+  $("sCS").addEventListener("change", e => { meta.cs = e.target.value; EPODay.changed(); });
   $("evaluator").addEventListener("input", e => { meta.evaluator = up(e.target.value); saveFormSoon(); });
   $("family").addEventListener("change", () => { F.family = $("family").value; saveFormSoon(); });
   $("solo").addEventListener("change", e => { F.solo = e.target.checked; applySolo(); saveMeta(); });
@@ -3378,7 +3400,7 @@ function wire() {
   $("btnResume").onclick = resumeEvaluation; $("btnDiscard").onclick = discardEvaluation;
   // date / CS / évaluateur de l'évaluation modifiée (bandeau jaune)
   $("eDate").addEventListener("input", e => { if (F.editMeta) { F.editMeta.date = e.target.value; updateEditInfo(); saveFormSoon(); } });
-  $("eCS").addEventListener("input", e => { if (F.editMeta) { F.editMeta.cs = up(e.target.value); saveFormSoon(); } });
+  $("eCS").addEventListener("change", e => { if (F.editMeta) { F.editMeta.cs = up(e.target.value); saveFormSoon(); } });
   $("eEval").addEventListener("input", e => { if (F.editMeta) { F.editMeta.evaluator = up(e.target.value); saveFormSoon(); } });
   $("tbody").addEventListener("change", e => { if (e.target.classList.contains("cell")) rowChange(e.target); });
   $("tbody").addEventListener("click", e => {
@@ -3397,15 +3419,15 @@ function wire() {
 function restore() {
   // session
   try { Object.assign(meta, JSON.parse(lsGet(KEY.meta) || "{}")); } catch (e) {}
+  meta.date = todayLocal(); // à chaque ouverture : date du jour (modifiable dans l'accueil)
   F.solo = !!meta.solo;
-  if (!meta.date) meta.date = todayLocal();
   let page = lsGet(KEY.page) || "ACCUEIL";
   // binôme saisi et évaluation en cours (nouvelle ou modification)
   const raw = lsGet(KEY.form);
   if (raw) {
     try {
       const d = obDec(raw);
-      if (d.meta) Object.assign(meta, d.meta);
+      if (d.meta) Object.assign(meta, d.meta, { date: meta.date });
       if (d.F && d.F.p) {
         F.solo = !!d.F.solo; F.family = d.F.family || F.family; F.maneuver = d.F.maneuver || "";
         F.editingId = d.F.editingId || null; F.editBackup = d.F.editBackup || null; F.editMeta = d.F.editMeta || null;

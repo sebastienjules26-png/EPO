@@ -15,7 +15,7 @@ assert.match(d.getElementById('ss-progress-label').textContent,/^0\/18 /);
 size(3);assert.equal(draft().people.length,3);assert.equal(draft().people[2].role,'E2');
 input('[data-index="2"][data-identity="name"]','SAP GARDE');answer=false;size(2);assert.equal(draft().people.length,3,'annulation conserve EQ2');assert(d.querySelector('[name="ss-size"][value="3"]').checked);
 answer=true;size(2);assert.equal(draft().people.length,2);
-input('#sCS','TEST');input('#ss-evaluator','SGT TEST');input('#ss-scenario','Malaise');
+(()=>{const el=d.querySelector('#sCS');el.value='PARM';el.dispatchEvent(new w.Event('change',{bubbles:true}));})();input('#ss-evaluator','SGT TEST');input('#ss-scenario','Malaise');
 for(let i=0;i<2;i++){input(`[data-index="${i}"][data-identity="name"]`,'TEST '+i);d.querySelector(`[data-person-tab="${i}"]`).click();for(const el of d.querySelectorAll('[data-rating][value="2"]')){el.checked=true;el.dispatchEvent(new w.Event('input',{bubbles:true}));}input('[name="ss-danger"][value="no"]','');}
 assert.match(d.getElementById('ss-save').textContent,/2 évaluations/);
 d.getElementById('ss-next').click();

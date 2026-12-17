@@ -37,3 +37,9 @@
 @media print{.sv-more>summary,.sv-actions{display:none!important}.sv-more::details-content{content-visibility:visible}.sv-card{break-inside:avoid}}
 #p-SUIVI table.t td{border:0!important;padding:0!important;background:transparent!important}
 .sv-rem{font-size:12px;line-height:1.45;color:#334155;margin:6px 0 2px;overflow-wrap:anywhere}.sv-rem b{color:#0f172a}
+
+/* Date de session dans les suivis */
+.day-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 12px;padding:10px 14px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;font-weight:600}
+.day-bar label{display:flex;align-items:center;gap:8px;margin:0}
+.day-bar input[type=date]{width:auto;min-width:150px}
+.day-bar input[type=date]:disabled{opacity:.5}
