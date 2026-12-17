@@ -260,11 +260,6 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
   <div class="sub" id="s-INC-SUIVI">  <div id="p-SUIVI">      <div class="card">
         <div class="card-h"><span>Évaluations enregistrées</span>
           <span class="row" style="flex:none">
-            <button class="btn green sm" id="btnXls">📊 Excel</button>
-            <details class="maintenance"><summary>Gérer les données</summary><div><button class="btn sky sm" id="btnRecalc">🔄 Recalculer les points</button>
-            <button class="btn ghost sm" id="btnRestore">📥 Restaurer</button>
-            <button class="btn danger sm" id="btnClear">Tout effacer</button>
-            <input type="file" id="fileRestore" accept=".json,application/json" hidden></div></details>
           </span></div>
         <div id="incDay"></div>
         <div class="tools">
@@ -2219,12 +2214,27 @@ function fillCS(sel, value, keepOther) {
   return sel.value;
 }
 // Date de la session : celle du jour à l'ouverture ; elle choisit aussi les évaluations affichées dans les suivis
+const CS_ALIAS = { "CHATEAU D EAU": "CHTO", "VILLEJUIF": "VIJF", "SAINT MAUR": "STMR", "CHAMPIGNY": "CHPY", "NOGENT": "NOGT", "MAISONS ALFORT": "MALF", "VILLENEUVE SAINT GEORGES": "VISG", "NOISY LE GRAND": "NOIS" };
 const EPODay = window.EPODay = {
-  all: false,
+  all: false, allCs: false,
   date: () => meta.date || todayLocal(),
-  filter(list) { return EPODay.all ? list : list.filter(i => String(i.date || "") === EPODay.date()); },
+  cs: () => EPODay.allCs ? "" : (meta.cs || ""),
+  // anciennes saisies libres (« CS PARMENTIER ») ramenées au code (PARM)
+  csKey(v) {
+    const s = String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]+/g, " ").trim().replace(/^CS /, "");
+    if (CS_G2.includes(s)) return s;
+    for (const k in CS_ALIAS) if (s.startsWith(k)) return CS_ALIAS[k];
+    const f = s.replace(/ /g, "").slice(0, 4);
+    return CS_G2.includes(f) ? f : s;
+  },
+  showCs: () => EPODay.all || !EPODay.cs(),
+  filter(list) {
+    const c = EPODay.cs();
+    return list.filter(i => (EPODay.all || String(i.date || "") === EPODay.date()) && (!c || EPODay.csKey(i.cs) === c));
+  },
   bar() {
-    return `<div class="day-bar"><label>Évaluations du <input type="date" data-day-date value="${esc(EPODay.date())}"${EPODay.all ? " disabled" : ""}></label><label class="chk"><input type="checkbox" data-day-all${EPODay.all ? " checked" : ""}> Toutes les dates</label></div>`;
+    const c = EPODay.cs();
+    return `<div class="day-bar"><label>Évaluations du <input type="date" data-day-date value="${esc(EPODay.date())}"${EPODay.all ? " disabled" : ""}></label><label class="chk"><input type="checkbox" data-day-all${EPODay.all ? " checked" : ""}> Toutes les dates</label><label>CS <select data-day-cs><option value="*">Tous les CS</option>${CS_G2.map(x => `<option value="${x}"${x === c ? " selected" : ""}>${x}</option>`).join("")}</select></label></div>`;
   },
   changed() { pushMeta(); saveFormSoon(); renderTable(); window.dispatchEvent(new Event("epo:session")); }
 };
@@ -2232,6 +2242,7 @@ document.addEventListener("change", e => {
   const t = e.target;
   if (t.matches && t.matches("[data-day-date]") && t.value) { meta.date = t.value; EPODay.changed(); }
   if (t.matches && t.matches("[data-day-all]")) { EPODay.all = t.checked; EPODay.changed(); }
+  if (t.matches && t.matches("[data-day-cs]")) { if (t.value === "*") EPODay.allCs = true; else { EPODay.allCs = false; meta.cs = t.value; } EPODay.changed(); }
 });
 
 function saveMeta() { meta.solo = F.solo; lsSet(KEY.meta, JSON.stringify(meta)); }
@@ -3005,7 +3016,7 @@ function renderTable() {
   if (!records.length) { tb.innerHTML = '<tr><td colspan="1" class="empty">Aucune évaluation enregistrée.</td></tr>'; stats([]); return; }
   let list = EPODay.filter(flatten());
   stats(list);
-  if (!list.length) { tb.innerHTML = `<tr><td colspan="1" class="empty">Aucune évaluation le ${esc(fmtDate(EPODay.date()))}. Changez la date ou cochez « Toutes les dates ».</td></tr>`; return; }
+  if (!list.length) { tb.innerHTML = `<tr><td colspan="1" class="empty">Aucune évaluation ${EPODay.all ? "" : "le " + esc(fmtDate(EPODay.date())) + " "}${EPODay.cs() ? "au " + esc(EPODay.cs()) : ""}. Changez la date ou le CS, ou choisissez « Toutes les dates » / « Tous les CS ».</td></tr>`; return; }
   const best = Math.max(...list.map(i => i.score)), total = list.length;
   const mode = $("sort").value;
   const sorts = {
@@ -3035,7 +3046,7 @@ function renderTable() {
     const full = arr => (arr || []).map(p => EP.short(p)).filter(Boolean).map(p => `<li>${esc(p)}</li>`).join("") || "<li>—</li>";
     return `<tr class="${rowClass(it, best)}" data-id="${id}" data-slot="${sl}"><td colspan="1">
       <article class="sv-card ${rowClass(it, best)}" aria-label="Évaluation de ${esc(it.name)}">
-        <div class="sv-main"><div class="sv-name">${esc(it.name || "Personnel non renseigné")}</div><div class="sv-score"><b>${it.score.toFixed(1)}</b><small>/20</small></div></div>
+        <div class="sv-main"><div class="sv-name">${esc(it.name || "Personnel non renseigné")}${EPODay.showCs() && it.cs ? `<small class="sv-cs">${esc(EPODay.csKey(it.cs))}</small>` : ""}</div><div class="sv-score"><b>${it.score.toFixed(1)}</b><small>/20</small></div></div>
         ${EP.html(it.forts, it.faibles, 3)}
         ${it.com ? `<p class="sv-rem"><b>Remarques :</b> ${esc(up(it.com))}</p>` : ""}
         <details class="sv-more"><summary>Détails</summary><div class="sv-body">
@@ -3371,7 +3382,7 @@ function wire() {
   ["idCE", "idSVT"].forEach(id => { $(id).addEventListener("input", onIdentityInput); $(id).addEventListener("change", onIdentityInput); });
   // session
   $("sDate").addEventListener("change", e => { if (!e.target.value) { e.target.value = meta.date; return; } meta.date = e.target.value; EPODay.changed(); });
-  $("sCS").addEventListener("change", e => { meta.cs = e.target.value; EPODay.changed(); });
+  $("sCS").addEventListener("change", e => { meta.cs = e.target.value; EPODay.allCs = false; EPODay.changed(); });
   $("evaluator").addEventListener("input", e => { meta.evaluator = up(e.target.value); saveFormSoon(); });
   $("family").addEventListener("change", () => { F.family = $("family").value; saveFormSoon(); });
   $("solo").addEventListener("change", e => { F.solo = e.target.checked; applySolo(); saveMeta(); });
@@ -3394,9 +3405,6 @@ function wire() {
   // tableau
   $("sort").addEventListener("change", renderTable);
   $("search").addEventListener("input", renderTable);
-  $("btnXls").onclick = exportExcel; $("btnRecalc").onclick = recomputeAll; $("btnClear").onclick = clearAll;
-  $("btnRestore").onclick = () => $("fileRestore").click();
-  $("fileRestore").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) restoreBackup(f); });
   $("btnResume").onclick = resumeEvaluation; $("btnDiscard").onclick = discardEvaluation;
   // date / CS / évaluateur de l'évaluation modifiée (bandeau jaune)
   $("eDate").addEventListener("input", e => { if (F.editMeta) { F.editMeta.date = e.target.value; updateEditInfo(); saveFormSoon(); } });

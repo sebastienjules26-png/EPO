@@ -1,4 +1,4 @@
-const VERSION='epo-tablettes-v18-session';
+const VERSION='epo-tablettes-v19-suivi-cs';
 const CACHE=VERSION+'-'+self.registration.scope;
 const SHELL=['./','./index.html','./manifest.webmanifest','./install.js','./ssuap.js','./ssuap.css','./points-court.js','./suivi.css','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 const LIBS=[
