@@ -465,3 +465,20 @@ input[readonly]#evaluator,#ss-evaluator[readonly],[id$="-evaluator"][readonly]{b
 /* Listes longues : bouton « Afficher plus » */
 .more-btn{margin:10px 0 4px;min-height:46px}
 .more-btn small{color:var(--mute);font-weight:600;margin-left:6px}
+/* ---------- Libérer de l'espace (administrateur) ---------- */
+.purge-card{margin-top:16px;border-left:4px solid var(--rouge)!important}
+.purge-grid{display:grid;grid-template-columns:minmax(200px,280px) 1fr;gap:16px;margin:14px 0}
+.purge-field,.purge-what{display:flex;flex-direction:column;gap:8px}
+.purge-field>span,.purge-what>span{font-size:12px;font-weight:700;color:var(--mute);letter-spacing:.02em}
+.purge-field select{min-height:46px}
+.purge-what .check{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.8);border:1px solid rgba(20,38,61,.1);font-weight:600;cursor:pointer}
+.purge-what .check input{width:20px;height:20px;accent-color:var(--rouge);margin:0}
+.purge-actions .btn{min-height:46px}
+.purge-list{list-style:none;margin:14px 0;padding:0;display:grid;gap:6px}
+.purge-list li{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.8);border:1px solid rgba(20,38,61,.08)}
+.purge-list b{font-family:var(--head);font-size:20px;color:var(--rouge-d)}
+.purge-list small{color:var(--mute)}
+#purgeGo{min-height:50px;width:100%;font-weight:700}
+.purge-note{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:rgba(11,78,162,.06);color:var(--nuit)}
+.purge-note.ok{background:rgba(34,139,84,.1);color:#17603a;font-weight:600}
+@media(max-width:600px){.purge-grid{grid-template-columns:1fr}}

@@ -114,7 +114,7 @@
     if (usersUnsub) { try { usersUnsub(); } catch (e) {} usersUnsub = null; }
     if (selfUnsub) { try { selfUnsub(); } catch (e) {} selfUnsub = null; }
     unlocked = false; profile = null; window.EPO_USER = null; ss.del("epo_open");
-    ["usersCard", "userChip", "userMenu"].forEach(id => { const el = $(id); if (el) el.remove(); });
+    ["usersCard", "purgeCard", "userChip", "userMenu"].forEach(id => { const el = $(id); if (el) el.remove(); });
     { const tab = $("homeTabUsers"); if (tab) tab.hidden = true; if (typeof showHome === "function") showHome("session"); }
     try { await auth.signOut(); } catch (e) {}
     show("login");
@@ -276,6 +276,7 @@
         catch (err) { say("Modification impossible (" + (err.code || err.message) + ").", "error"); }
       });
     }
+    purgePanel();
     if (usersUnsub) return;
     usersUnsub = fdb.collection("users").onSnapshot(snap => {
       if (!$("usersList")) return;
@@ -290,6 +291,89 @@
       const n = list.filter(u => u.status === "pending").length;
       const h = card.querySelector("h2 span"); if (h) h.textContent = n ? `Utilisateurs · ${n} en attente` : "Utilisateurs";
     }, err => { $("usersList").innerHTML = `<p class="muted">Liste indisponible (${E(err.code || err.message)}). Les règles Firebase doivent autoriser la collection « users ».</p>`; usersUnsub = null; });
+  }
+
+  /* ---------- Libérer de l'espace : suppression des suivis et listes anciens (administrateur) ---------- */
+  const PURGE_SETS = {
+    suivis: [["evaluations", "Suivi Incendie · MDR"], ["evaluations_ssuap", "Suivi SSUAP"], ["evaluations_incendie", "Suivis CT1 · CGI · OGC · Transmissions"]],
+    listes: [["rosters", "Listes de manœuvrants"]]
+  };
+  let purgePlan = null;
+  const isoDay = d => { const z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+  // date d'une fiche au format AAAA-MM-JJ (date de la session, sinon date d'enregistrement) ; aucune date lisible : fiche conservée
+  function docDay(r) {
+    const d = String(r.date || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10);
+    const fr = d.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (fr) return `${fr[3]}-${fr[2]}-${fr[1]}`;
+    const t = r.timestamp || r.createdAt || r.updatedAt;
+    const ms = t && typeof t.toMillis === "function" ? t.toMillis() : (t && t.seconds ? t.seconds * 1000 : Date.parse(t));
+    return Number.isFinite(ms) ? isoDay(new Date(ms)) : "";
+  }
+  function purgePanel() {
+    if ($("purgeCard")) return;
+    const host = $("home-users"); if (!host) return;
+    const card = document.createElement("div"); card.id = "purgeCard"; card.className = "card purge-card";
+    card.innerHTML = `<h2><span>Libérer de l’espace</span></h2>
+      <p class="muted">Supprime définitivement les évaluations et les listes de manœuvrants plus anciennes que la durée choisie, sur tous les appareils. Les comptes utilisateurs ne sont jamais touchés.</p>
+      <div class="purge-grid">
+        <label class="purge-field"><span>Supprimer ce qui date de plus de</span>
+          <select id="purgeAge"><option value="1">1 mois</option><option value="3">3 mois</option><option value="6">6 mois</option><option value="12" selected>1 an</option><option value="24">2 ans</option><option value="0">Tout, quelle que soit la date</option></select></label>
+        <div class="purge-what"><span>Données concernées</span>
+          <label class="check"><input type="checkbox" id="purgeSuivis" checked> Suivis (MDR, SSUAP, CT1, CGI, OGC, Transmissions)</label>
+          <label class="check"><input type="checkbox" id="purgeListes" checked> Listes de manœuvrants</label></div>
+      </div>
+      <div class="purge-actions"><button type="button" class="btn" id="purgeScan">Compter les éléments à supprimer</button></div>
+      <div id="purgeResult" aria-live="polite"></div>`;
+    host.appendChild(card);
+    card.addEventListener("change", () => { purgePlan = null; $("purgeResult").innerHTML = ""; });
+    $("purgeScan").addEventListener("click", purgeScan);
+    card.addEventListener("click", e => { if (e.target.closest("#purgeGo")) purgeRun(); });
+  }
+  function purgeCutoff() {
+    const m = Number($("purgeAge").value);
+    if (!m) return { day: "9999-12-31", label: "toutes les données" };
+    const d = new Date(); d.setMonth(d.getMonth() - m);
+    return { day: isoDay(d), label: "les données antérieures au " + d.toLocaleDateString("fr-FR") };
+  }
+  async function purgeScan() {
+    const out = $("purgeResult"), sets = [].concat($("purgeSuivis").checked ? PURGE_SETS.suivis : [], $("purgeListes").checked ? PURGE_SETS.listes : []);
+    if (!sets.length) { out.innerHTML = '<p class="purge-note">Cochez au moins un type de données.</p>'; return; }
+    if (!navigator.onLine) { out.innerHTML = '<p class="purge-note">Connexion internet nécessaire pour supprimer des données.</p>'; return; }
+    const btn = $("purgeScan"); btn.disabled = true; btn.textContent = "Recherche en cours…"; out.innerHTML = "";
+    const cut = purgeCutoff(), plan = [];
+    try {
+      for (const [coll, label] of sets) {
+        const snap = await fdb.collection(coll).get();
+        const refs = []; snap.forEach(d => { const day = docDay(d.data() || {}); if (day && day < cut.day) refs.push({ id: d.id, coll }); });
+        plan.push({ coll, label, refs, total: snap.size });
+      }
+    } catch (err) { out.innerHTML = `<p class="purge-note">Recherche impossible (${E(err.code || err.message)}).</p>`; btn.disabled = false; btn.textContent = "Compter les éléments à supprimer"; return; }
+    btn.disabled = false; btn.textContent = "Compter à nouveau";
+    const n = plan.reduce((a, p) => a + p.refs.length, 0);
+    purgePlan = { plan, n, cut };
+    out.innerHTML = `<ul class="purge-list">${plan.map(p => `<li><span>${E(p.label)}</span><b>${p.refs.length}</b><small>sur ${p.total}</small></li>`).join("")}</ul>` +
+      (n ? `<button type="button" class="btn danger block" id="purgeGo">Supprimer définitivement ${n} élément${n > 1 ? "s" : ""}</button>`
+         : `<p class="purge-note">Rien à supprimer pour ${E(cut.label)}.</p>`);
+  }
+  async function purgeRun() {
+    if (!purgePlan || !purgePlan.n) return;
+    const { plan, n, cut } = purgePlan;
+    if (!confirm(`Supprimer définitivement ${n} élément${n > 1 ? "s" : ""} (${cut.label}) ?\n\nCette suppression s’applique à tous les appareils et ne peut pas être annulée.`)) return;
+    const go = $("purgeGo"); if (go) { go.disabled = true; go.textContent = "Suppression en cours…"; }
+    let done = 0;
+    try {
+      const all = plan.flatMap(p => p.refs);
+      for (let i = 0; i < all.length; i += 400) {
+        const b = fdb.batch(); all.slice(i, i + 400).forEach(x => b.delete(fdb.collection(x.coll).doc(x.id))); await b.commit(); done += Math.min(400, all.length - i);
+        if (go) go.textContent = `Suppression en cours… ${done}/${n}`;
+      }
+      // copies locales des listes supprimées sur cet appareil
+      plan.filter(p => p.coll === "rosters").forEach(p => p.refs.forEach(x => { try { localStorage.removeItem("epo_roster_" + x.id); } catch (e) {} }));
+      purgePlan = null; $("purgeResult").innerHTML = `<p class="purge-note ok">${done} élément${done > 1 ? "s" : ""} supprimé${done > 1 ? "s" : ""}.</p>`;
+      say(`${done} élément${done > 1 ? "s" : ""} supprimé${done > 1 ? "s" : ""}.`, "success");
+    } catch (err) {
+      purgePlan = null; $("purgeResult").innerHTML = `<p class="purge-note">Suppression interrompue après ${done} élément(s) (${E(err.code || err.message)}). Relancez le comptage pour terminer.</p>`;
+    }
   }
 
   /* ---------- Démarrage (appelé par bootCloud une fois Firestore prêt) ---------- */
