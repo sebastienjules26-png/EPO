@@ -113,7 +113,7 @@
       score: F(t, "score").value, forts: F(t, "forts").value, faibles: F(t, "faibles").value };
   }
   function fillForm(t, d) {
-    F(t, "evaluator").value = d.evaluator || ""; F(t, "name").value = d.name || "";     F(t, "years").value = d.years ?? ""; F(t, "months").value = d.months ?? ""; F(t, "ancY").value = d.ancY ?? ""; F(t, "ancM").value = d.ancM ?? ""; F(t, "score").value = d.score ?? "";
+    F(t, "evaluator").value = (window.EPO_USER && window.EPO_USER.name) || d.evaluator || ""; F(t, "name").value = d.name || "";     F(t, "years").value = d.years ?? ""; F(t, "months").value = d.months ?? ""; F(t, "ancY").value = d.ancY ?? ""; F(t, "ancM").value = d.ancM ?? ""; F(t, "score").value = d.score ?? "";
     F(t, "forts").value = d.forts || ""; F(t, "faibles").value = d.faibles || "";
   }
   function session(t) {
@@ -269,6 +269,8 @@
       }
     });
     window.addEventListener("epo:session", refresh);
+    const applyUser = () => { const u = window.EPO_USER; if (!u) return; TYPES.forEach(t => { const el = F(t, "evaluator"); if (el) { el.value = u.name; el.readOnly = true; } }); };
+    window.addEventListener("epo:user", applyUser); applyUser();
     window.addEventListener("epo:dbready", () => { connect(); flush(); });
     window.addEventListener("online", flush);
     connect(); flush();

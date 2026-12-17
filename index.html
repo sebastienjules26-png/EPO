@@ -349,6 +349,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
 </div>
 
 <script src="./points-court.js"></script>
+<script src="./auth.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -2236,6 +2237,12 @@ function decorateIntros() {
 window.addEventListener("epo:page", decorateIntros);
 document.addEventListener("DOMContentLoaded", () => setTimeout(decorateIntros, 0));
 const meta = { date: "", cs: "", evaluator: "" };
+// Évaluateur = utilisateur connecté (rempli automatiquement, non modifiable)
+window.addEventListener("epo:user", e => {
+  meta.evaluator = e.detail.name;
+  const ev = document.getElementById("evaluator"); if (ev) { ev.value = e.detail.name; ev.readOnly = true; }
+  try { lsSet(KEY.meta, JSON.stringify(meta)); } catch (err) {}
+});
 // Centres de secours du 2e GIS (codes de l'appli Cartes G2) : saisie libre impossible
 const CS_G2 = ["BLAN","CHLY","CHOI","CHPY","CHTO","CRET","IVRY","MALF","MASS","NATI","NOGT","NOIS","PARM","POIS","ROUS","RUNG","SEVI","STMR","SUCY","VIJF","VILC","VINC","VISG","VITR"];
 function fillCS(sel, value, keepOther) {
@@ -2318,8 +2325,9 @@ function bootCloud() {
         // Cache hors-ligne : désactivé 7 jours seulement si le démarrage avec cache a bloqué, puis réessayé
         const nc = parseInt(lsGet(KEY.noCache) || "0", 10);
         if (!(nc > 1 && Date.now() - nc < 7 * 864e5)) { persist = true; db.enablePersistence().catch(() => { persist = false; }); }
-        window.dispatchEvent(new Event("epo:dbready"));
-        listen();
+        // Connexion de l'évaluateur avant tout accès aux données (compte validé par l'administrateur)
+        const go = () => { window.dispatchEvent(new Event("epo:dbready")); listen(); };
+        if (window.EPOAuth) window.EPOAuth.start(db).then(go); else go();
       } catch (e) { cloudErr = e; db = null; }
     })
     .catch(e => { cloudErr = new Error("bibliothèque Firebase non chargée : " + e.message); })

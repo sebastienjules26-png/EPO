@@ -1,9 +1,10 @@
-const VERSION='epo-tablettes-v46-icones-titres';
+const VERSION='epo-tablettes-v47-connexion';
 const CACHE=VERSION+'-'+self.registration.scope;
-const SHELL=['./','./index.html','./manifest.webmanifest','./install.js','./ssuap.js','./inc-libre.js','./ssuap.css','./points-court.js','./suivi.css','./theme.css','./icons/g2.png','./fonts/barlow-latin-400-normal.woff2','./fonts/barlow-latin-500-normal.woff2','./fonts/barlow-latin-600-normal.woff2','./fonts/barlow-latin-700-normal.woff2','./fonts/barlow-condensed-latin-600-normal.woff2','./fonts/barlow-condensed-latin-700-normal.woff2','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
+const SHELL=['./','./index.html','./manifest.webmanifest','./install.js','./ssuap.js','./inc-libre.js','./ssuap.css','./points-court.js','./auth.js','./suivi.css','./theme.css','./icons/g2.png','./fonts/barlow-latin-400-normal.woff2','./fonts/barlow-latin-500-normal.woff2','./fonts/barlow-latin-600-normal.woff2','./fonts/barlow-latin-700-normal.woff2','./fonts/barlow-condensed-latin-600-normal.woff2','./fonts/barlow-condensed-latin-700-normal.woff2','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 const LIBS=[
  'https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js',
  'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js',
+ 'https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js',
  'https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js'
 ];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
