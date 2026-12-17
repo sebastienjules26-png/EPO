@@ -90,7 +90,6 @@
         <div class="card il-f"><h2>Points forts</h2><textarea id="il-${t}-forts" rows="5" placeholder="Un point par ligne"></textarea></div>
         <div class="card il-w"><h2>Points à améliorer</h2><textarea id="il-${t}-faibles" rows="5" placeholder="Un point par ligne"></textarea></div>
       </div>
-      <div class="card"><h2>Remarques</h2><textarea id="il-${t}-com" rows="4" placeholder="Remarques de l'évaluateur"></textarea></div>
       <p class="ss-error" id="il-${t}-error" role="status"></p>
       <div class="il-actions"><button type="button" class="btn ghost" data-il-cancel="${t}" id="il-${t}-cancel" hidden>Annuler la correction</button><button type="button" class="btn red block" data-il-save="${t}">Enregistrer l'évaluation ${t}</button></div>
     </div>
@@ -109,11 +108,11 @@
   const draftKey = t => "draft_" + t;
   function readForm(t) {
     return { evaluator: F(t, "evaluator").value, name: F(t, "name").value, junior: false, years: F(t, "years").value, months: F(t, "months").value, ancY: F(t, "ancY").value, ancM: F(t, "ancM").value,
-      score: F(t, "score").value, forts: F(t, "forts").value, faibles: F(t, "faibles").value, com: F(t, "com").value };
+      score: F(t, "score").value, forts: F(t, "forts").value, faibles: F(t, "faibles").value };
   }
   function fillForm(t, d) {
     F(t, "evaluator").value = d.evaluator || ""; F(t, "name").value = d.name || "";     F(t, "years").value = d.years ?? ""; F(t, "months").value = d.months ?? ""; F(t, "ancY").value = d.ancY ?? ""; F(t, "ancM").value = d.ancM ?? ""; F(t, "score").value = d.score ?? "";
-    F(t, "forts").value = d.forts || ""; F(t, "faibles").value = d.faibles || ""; F(t, "com").value = d.com || "";
+    F(t, "forts").value = d.forts || ""; F(t, "faibles").value = d.faibles || "";
   }
   function session(t) {
     const r = editing[t] && all().find(x => x.id === editing[t]);
@@ -149,7 +148,7 @@
       years: d.years === "" ? "" : Number(d.years), months: d.months === "" ? "" : Number(d.months),
       ancY: d.ancY === "" ? (d.ancM === "" ? "" : 0) : Number(d.ancY), ancM: d.ancM === "" ? "" : Number(d.ancM),
       score: Math.round(parseFloat(String(d.score).replace(",", ".")) * 10) / 10,
-      forts: d.forts.trim(), faibles: d.faibles.trim(), com: d.com.trim(),
+      forts: d.forts.trim(), faibles: d.faibles.trim(), com: old ? old.com || "" : "",
       createdAt: old ? old.createdAt || now : now, updatedAt: now
     };
     store(rec);

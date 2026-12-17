@@ -10,12 +10,12 @@ d.querySelector('[data-il-save="CGI"]').click();assert(d.getElementById('il-CGI-
 set('il-CGI-evaluator','sgt test');set('il-CGI-name','cpl martin');set('il-CGI-months','8');
 assert(!d.getElementById('il-CGI-junior'));assert.equal(d.getElementById('il-CGI-years').value,'0');
 set('il-CGI-ancM','5');set('il-CGI-score','25');d.querySelector('[data-il-save="CGI"]').click();assert(d.getElementById('il-CGI-error').textContent.includes('20'));
-set('il-CGI-score','15,5');set('il-CGI-forts','Bonne reconnaissance\nOrdres clairs');set('il-CGI-faibles','Message tardif');set('il-CGI-com','RAS');
+set('il-CGI-score','15,5');set('il-CGI-forts','Bonne reconnaissance\nOrdres clairs');set('il-CGI-faibles','Message tardif');
 d.querySelector('[data-il-save="CGI"]').click();
 const rows=api.rowsOf('CGI');assert.equal(rows.length,1);assert.equal(rows[0].score,15.5);assert.equal(rows[0].name,'CPL MARTIN');assert.equal(rows[0].cs,'PARM');assert.equal(rows[0].junior,true);assert.equal(rows[0].ancM,5);assert(d.getElementById('il-CGI-list').textContent.includes('5 mois'));
 assert.equal(api.rowsOf('CT1').length,0);
 assert(!d.getElementById('il-CGI-track').hidden);assert.equal(d.querySelectorAll('#il-CGI-list .sv-card').length,1);
-assert(d.getElementById('il-CGI-list').textContent.includes('RAS'));
+assert(!d.getElementById('il-CGI-com'));
 assert(d.getElementById('il-CGI-gForts').textContent.includes('BONNE RECONNAISSANCE'));
 d.querySelector('[data-il-edit]').click();assert.equal(d.getElementById('il-CGI-name').value,'CPL MARTIN');set('il-CGI-score','12');d.querySelector('[data-il-save="CGI"]').click();
 assert.equal(api.rowsOf('CGI').length,1);assert.equal(api.rowsOf('CGI')[0].score,12);
