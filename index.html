@@ -306,7 +306,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
         <div class="sth">Bilan collectif</div>
         <div class="grid2">
           <div class="col-ok"><h4>3 POINTS FORTS COLLECTIFS</h4><ul id="gForts"></ul></div>
-          <div class="col-ko"><h4>3 POINTS FAIBLES COLLECTIFS</h4><ul id="gFaibles"></ul></div>
+          <div class="col-ko"><h4>3 POINTS À AMÉLIORER COLLECTIFS</h4><ul id="gFaibles"></ul></div>
         </div></details>
       </div></div></div>
     </div>
@@ -2201,7 +2201,7 @@ const statLabel = (keys, i, phrase) => { const k = keys && keys[i]; return k && 
    ============================================================ */
 const emptyPerson = slot => ({
   fonction: slot, name: "", junior: false, years: "", months: "", ancY: "", ancM: "",
-  cats: {}, qScores: [], questions: [], matName: "", matScores: [0, 0, 0, 0, 0], elim: false, com: "", noQ3: false
+  cats: {}, qScores: [], questions: [], matName: "", matScores: [0, 0, 0, 0, 0], elim: false, com: "", pf: "", pa: "", noQ3: false
 });
 const F = {
   editingId: null, editBackup: null, solo: false,
@@ -2599,7 +2599,7 @@ function enforceQuestionLevel(slot) {
 // Plus de tirage au sort : la manœuvre se choisit dans la liste (INCENDIE et NRBC sur le même écran)
 function resetEvaluation() {
   F.maneuver = ""; F.family = "";
-  SLOTS.forEach(s => Object.assign(F.p[s], { cats: {}, qScores: [], questions: [], matName: "", matScores: [0, 0, 0, 0, 0], elim: false, com: "", noQ3: false }));
+  SLOTS.forEach(s => Object.assign(F.p[s], { cats: {}, qScores: [], questions: [], matName: "", matScores: [0, 0, 0, 0, 0], elim: false, com: "", pf: "", pa: "", noQ3: false }));
 }
 function ensureOpen() { if (!F.open && F.editingId == null) { resetEvaluation(); F.open = true; F.seen = {}; openSecs = {}; saveForm(); } }
 /* Tire questions et matériels (opposés au thème de la manœuvre) ; reset = remet aussi les notes à zéro */
@@ -2657,7 +2657,11 @@ function personHTML(slot) {
     h += `<div class="crit"><div class="crit-h"><span>${k}</span><small>/ 2 pts</small></div>${sliderHTML("mat", String(i), 2, num(P.matScores[i]), "K")}</div>`;
   });
   h += `</details>`;
-  h += `<div class="sec"><span>Remarques ${info.court}</span></div><textarea rows="2" data-com placeholder="Remarques spécifiques…">${esc(up(P.com))}</textarea></div>`;
+  // Points saisis par l'évaluateur (plus de points générés automatiquement ni de champ « Remarques »)
+  h += `<div class="sec"><span>Points forts ${info.court}</span></div><textarea rows="3" data-pf placeholder="Un point par ligne">${esc(up(P.pf || ""))}</textarea>`;
+  h += `<div class="sec"><span>Points à améliorer ${info.court}</span></div><textarea rows="3" data-pa placeholder="Un point par ligne">${esc(up(P.pa || ""))}</textarea>`;
+  if (String(P.com || "").trim()) h += `<div class="sec"><span>Remarques (ancienne saisie)</span></div><textarea rows="2" data-com>${esc(up(P.com))}</textarea>`;
+  h += `</div>`;
   return h;
 }
 function buildGrid() {
@@ -2749,6 +2753,8 @@ function onGridInput(e) {
     }
   } else if (t.matches("[data-elim-chk]")) P.elim = t.checked;
   else if (t.matches("[data-com]")) P.com = t.value;
+  else if (t.matches("[data-pf]")) P.pf = t.value;
+  else if (t.matches("[data-pa]")) P.pa = t.value;
   else if (t.matches("[data-mat]")) P.matName = t.value;
   recalc(); saveFormSoon();
 }
@@ -2872,8 +2878,10 @@ function buildRecord() {
     const cats = {}; critKeys(P.fonction).forEach(k => { cats[k] = num(P.cats[k]); });
     rec["catScores" + s] = cats;
   });
-  const pts = buildPoints(rec);
-  activeSlots().forEach(s => Object.assign(rec, pairFields(pts[s], s)));
+  // points forts / à améliorer = ceux saisis par l'évaluateur (une ligne = un point)
+  const lines = v => String(v || "").split(/\n|;/).map(x => up(x).trim()).filter(Boolean);
+  rec.manualPoints = true;
+  activeSlots().forEach(s => Object.assign(rec, { ["forts" + s]: lines(F.p[s].pf), ["faibles" + s]: lines(F.p[s].pa), ["fortsKeys" + s]: [], ["faiblesKeys" + s]: [] }));
   return rec;
 }
 
@@ -2995,7 +3003,8 @@ function editRecord(id) {
       questions: qs,
       qScores: (r["qScores" + s] || []).slice(),
       matName: r["mat" + s + "Name"] || "", matScores: (r["matScores" + s] || [0, 0, 0, 0, 0]).slice(),
-      elim: !!r["isElim" + s], com: up(r["com" + s])
+      elim: !!r["isElim" + s], com: up(r["com" + s]),
+      pf: r.manualPoints ? (r["forts" + s] || []).join("\n") : "", pa: r.manualPoints ? (r["faibles" + s] || []).join("\n") : ""
     });
     while (P.qScores.length < P.questions.length) P.qScores.push(2);
     F.p[s] = P;
@@ -3026,7 +3035,7 @@ function flatten() {
       man: r.maneuverFull, manShort: r.maneuverShort,
       score: recMoy(r, s), raw: parseFloat(r["raw" + s]),
       q: r["q" + s], mat: r["mat" + s], matName: r["mat" + s + "Name"],
-      forts: r["forts" + s] || [], faibles: r["faibles" + s] || [],
+      forts: r.manualPoints ? (r["forts" + s] || []) : [], faibles: r.manualPoints ? (r["faibles" + s] || []) : [],
       fk: r["fortsKeys" + s] || [], wk: r["faiblesKeys" + s] || [],
       com: r["com" + s] || "", elim: !!r["isElim" + s]
     });
@@ -3044,8 +3053,8 @@ const rowClass = (it, best) => {
   if (it.score === best && it.score >= 14 && it.raw > 12) return "best";
   return "";
 };
-// points forts / à travailler : version courte (« Mise en place de l'ARI ») dans les bilans
-const ptsList = l => (!l || !l.length) ? "<li>—</li>" : l.map(x => `<li>${esc(window.EPOPoints ? EPOPoints.short(x) : up(x))}</li>`).join("");
+// points forts / à améliorer saisis par l'évaluateur, affichés tels quels dans les bilans
+const ptsList = l => (!l || !l.length) ? "<li>—</li>" : l.map(x => `<li>${esc(up(x))}</li>`).join("");
 
 function renderTable() {
   window.dispatchEvent(new Event("epo:inc-updated"));
@@ -3098,7 +3107,7 @@ function renderTable() {
             <div style="grid-column:1/-1"><span>Manœuvre</span><b>${esc(it.man)}</b></div>
           </div>
           ${it.junior || it.elim || it.pending ? `<div class="sv-flags">${it.junior ? '<span class="jr">&lt; 1 an</span>' : ""}${it.elim ? '<span class="bad">Faute éliminatoire</span>' : ""}${it.pending ? '<span class="wait">En attente d’envoi</span>' : ""}</div>` : ""}
-          <div class="sv-full"><div><h4>Tous les points forts</h4><ul>${full(it.forts)}</ul></div><div><h4>Tous les points à travailler</h4><ul>${full(it.faibles)}</ul></div></div>
+          <div class="sv-full"><div><h4>Points forts</h4><ul>${full(it.forts)}</ul></div><div><h4>Points à améliorer</h4><ul>${full(it.faibles)}</ul></div></div>
           <div class="sv-actions"><button class="btn sm result-bilan" data-do="recap">Voir le bilan</button><button class="btn ghost sm" data-person-history="${esc(it.name)}">Toutes les notes de cet évalué</button><button class="btn ghost sm" data-do="edit">Modifier</button><button class="btn danger sm" data-do="del">Supprimer</button></div>
         </div></details>
       </article></td></tr>`;
@@ -3159,7 +3168,7 @@ function changeFonction(r, s, target) {
     const cats = Object.assign({}, r["catScores" + s]);
     if (cats[oldK] !== undefined) { cats[newK] = cats[oldK]; delete cats[oldK]; }
     const tmp = Object.assign({}, r, ch, { ["catScores" + s]: cats });
-    ch["catScores" + s] = cats; const pts = buildPoints(tmp); slotsOf(r).forEach(x => Object.assign(ch, pairFields(pts[x], x)));
+    ch["catScores" + s] = cats; if (!r.manualPoints) { const pts = buildPoints(tmp); slotsOf(r).forEach(x => Object.assign(ch, pairFields(pts[x], x))); }
   }
   if (target === "CE" && r["yearsAnc" + s] === undefined) ch["yearsAnc" + s] = 0;
   patch(r.id, ch, name + " : " + FN[target].titre + ".");
@@ -3185,7 +3194,7 @@ async function recomputeAll() {
       if (!r.catScoresCE || (!r.solo && !r.catScoresSVT) || !r.maneuverFull || r.id === F.editingId) { skipped++; return; }
       const pts = buildPoints(r), ch = {};
       slotsOf(r).forEach(s => {
-        const f = pairFields(pts[s], s);
+        const f = r.manualPoints ? {} : pairFields(pts[s], s);
         if (Object.keys(f).some(k => JSON.stringify(r[k] || []) !== JSON.stringify(f[k]))) Object.assign(ch, f);
         if (r["raw" + s] != null && r["q" + s] != null && r["mat" + s] != null && String(r["moy" + s]) !== recMoy(r, s).toFixed(1)) ch["moy" + s] = recMoy(r, s).toFixed(1);
       });
@@ -3318,9 +3327,9 @@ function showRecap(r) {
   const col = s => (s === "CE" ? "var(--red)" : "var(--navy)");
   const pts = s => `<div style="padding:12px;border-radius:10px;border:1px solid var(--line);background:${s === "CE" ? "#fffafa" : "#f8fafc"}">
     <div style="font-weight:800;color:${col(s)};margin-bottom:6px">SYNTHÈSE ${fn[s] === "CE" ? "CE" : "SERVANT (SVT)"}${sfx(s)}</div>
-    <div style="font-size:.8rem;font-weight:800;color:#065f46">Points forts</div><ul class="pts" style="color:#047857">${ptsList(r["forts" + s])}</ul>
-    <div style="font-size:.8rem;font-weight:800;color:#991b1b;margin-top:8px">À travailler</div><ul class="pts" style="color:#b91c1c">${ptsList(r["faibles" + s])}</ul>
-    <div style="font-size:.8rem;margin-top:8px;font-style:italic"><b>Remarques :</b> ${esc(up(r["com" + s]) || "AUCUNE REMARQUE.")}</div></div>`;
+    <div style="font-size:.8rem;font-weight:800;color:#065f46">Points forts</div><ul class="pts" style="color:#047857">${ptsList(r.manualPoints ? r["forts" + s] : [])}</ul>
+    <div style="font-size:.8rem;font-weight:800;color:#991b1b;margin-top:8px">Points à améliorer</div><ul class="pts" style="color:#b91c1c">${ptsList(r.manualPoints ? r["faibles" + s] : [])}</ul>
+    ${String(r["com" + s] || "").trim() ? `<div style="font-size:.8rem;margin-top:8px;font-style:italic"><b>Remarques :</b> ${esc(up(r["com" + s]))}</div>` : ""}</div>`;
   const rowAnc = s => fn[s] === "CE" ? `<tr><th>Ancienneté CE${sfx(s)}</th><td>${esc(senTxt(r["yearsAnc" + s] === undefined ? 0 : r["yearsAnc" + s], r["monthsAnc" + s]))}</td></tr>` : "";
   const idRows = act.map(s => `<tr><th>${FN[fn[s]].titre}${sfx(s)}</th><td style="font-weight:800;color:${col(s)}">${name(s)}${badge(s)}</td></tr>${rowAnc(s)}
         <tr><th>Faute éliminatoire ${FN[fn[s]].court}${sfx(s)}</th><td>${elim(s)}</td></tr>`).join("");

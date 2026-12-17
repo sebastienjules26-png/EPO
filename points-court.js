@@ -124,10 +124,16 @@ function list(points, n = 3) {
 }
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /* Bloc « + forts / − à travailler » du suivi */
-function html(forts, faibles, n = 3) {
-  const f = list(forts, n), w = list(faibles, n);
-  if (!f.length && !w.length) return '<div class="pc-points pc-none">Aucun point renseigné</div>';
-  return `<div class="pc-points">${f.length ? `<ul class="pc-f" aria-label="Points forts">${f.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${w.length ? `<ul class="pc-w" aria-label="Points à travailler">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+// Points saisis par l'évaluateur : affichés tels quels (majuscules), sans reformulation
+function raw(points, n = 3) {
+  const out = [];
+  (Array.isArray(points) ? points : [points]).forEach(p => String(p || '').split(/\n|;/).forEach(x => { const s = x.trim().toUpperCase(); if (s && !out.includes(s)) out.push(s); }));
+  return out.slice(0, n);
 }
-window.EPOPoints = { short, list, html, SHORT };
+function html(forts, faibles, n = 3) {
+  const f = raw(forts, n), w = raw(faibles, n);
+  if (!f.length && !w.length) return '<div class="pc-points pc-none">Aucun point renseigné</div>';
+  return `<div class="pc-points">${f.length ? `<ul class="pc-f" aria-label="Points forts">${f.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${w.length ? `<ul class="pc-w" aria-label="Points à améliorer">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+window.EPOPoints = { short, list, raw, html, SHORT };
 })();
