@@ -1,4 +1,4 @@
-const VERSION='epo-tablettes-v38-vierge';
+const VERSION='epo-tablettes-v39-stats-ct1';
 const CACHE=VERSION+'-'+self.registration.scope;
 const SHELL=['./','./index.html','./manifest.webmanifest','./install.js','./ssuap.js','./inc-libre.js','./ssuap.css','./points-court.js','./suivi.css','./theme.css','./icons/g2.png','./fonts/barlow-latin-400-normal.woff2','./fonts/barlow-latin-500-normal.woff2','./fonts/barlow-latin-600-normal.woff2','./fonts/barlow-latin-700-normal.woff2','./fonts/barlow-condensed-latin-600-normal.woff2','./fonts/barlow-condensed-latin-700-normal.woff2','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 const LIBS=[

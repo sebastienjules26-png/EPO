@@ -212,9 +212,9 @@
     const pc = v => v == null ? "0%" : Math.round(v * 100) + "%", frac = (a, th) => a.length ? a.filter(x => x < th).length / a.length : null;
     const sc = list.map(r => r.score).filter(v => isFinite(v)), jr = list.filter(isJr), scj = jr.map(r => r.score), scn = list.filter(r => !isJr(r)).map(r => r.score);
     const box = (id, items) => { const el = F(t, id); if (el) el.innerHTML = items.map(([a, v, c]) => `<div class="stat"><span>${a}</span><b${c ? ` style="color:${c}"` : ""}>${v}</b></div>`).join(""); };
-    box("st-glob", [["Évaluations", list.length], ["Moy. (hors < 1 an)", f1(avg(scn), "/ 20")], ["Moy. (tous)", f1(avg(sc), "/ 20")], ["Moyenne < 1 an", f1(avg(scj), "/ 20"), "#b45309"], ["Note max", f1(sc.length ? Math.max(...sc) : null, "/ 20"), "var(--ok)"], ["Note min", f1(sc.length ? Math.min(...sc) : null, "/ 20"), "var(--bad)"]]);
-    box("st-sen", [["Anc. générale moyenne", f1(avg(list.map(sen).filter(v => v !== null)), "ans")], ["Anc. fonction moyenne", f1(avg(list.map(ancOf).filter(v => v !== null)), "ans")], ["Moins d'un an", jr.length]]);
-    box("st-pct", [["% global < 14", pc(frac(sc, 14)), "var(--warn)"], ["% global < 10", pc(frac(sc, 10)), "var(--bad)"], ["% < 1 an < 14", pc(frac(scj, 14)), "var(--warn)"], ["% < 1 an < 10", pc(frac(scj, 10)), "var(--bad)"]]);
+    box("st-glob", [["Évaluations", list.length], ["Moyenne", f1(avg(sc), "/ 20")], ["Note max", f1(sc.length ? Math.max(...sc) : null, "/ 20"), "var(--ok)"], ["Note min", f1(sc.length ? Math.min(...sc) : null, "/ 20"), "var(--bad)"]]);
+    box("st-sen", [["Anc. générale moyenne", f1(avg(list.map(sen).filter(v => v !== null)), "ans")], ["Anc. fonction moyenne", f1(avg(list.map(ancOf).filter(v => v !== null)), "ans")]]);
+    box("st-pct", [["% < 14", pc(frac(sc, 14)), "var(--warn)"], ["% < 10", pc(frac(sc, 10)), "var(--bad)"]]);
     const count = key => { const c = {}; list.forEach(r => new Set(lines(r[key]).map(x => x.toLowerCase())).forEach(x => { c[x] = (c[x] || { n: 0, l: lines(r[key]).find(y => y.toLowerCase() === x) }); c[x].n++; })); return Object.values(c).sort((a, b) => b.n - a.n).slice(0, 3); };
     const li = a => a.length ? a.map(x => `<li><b>${E(x.l)}</b> (${x.n} obs.)</li>`).join("") : "<li>Données insuffisantes.</li>";
     F(t, "gForts").innerHTML = li(count("forts")); F(t, "gFaibles").innerHTML = li(count("faibles"));
