@@ -2647,7 +2647,7 @@ function personHTML(slot) {
     <details class="secd" data-sec="mano"${secOpen(slot, "mano")}><summary class="sec"><span>1. Manœuvre ${info.court}</span><span><span data-out="raw">0.0</span> / 20</span></summary>`;
   CRITERIA[f].forEach(([k, ls]) => {
     const w = WEIGHTS[k];
-    h += `<div class="crit"><div class="crit-h"><span>${k} (coeff ${w})</span><small>/ 5 pts</small></div>${sliderHTML("cat", k, 5, num(P.cats[k]), ls)}</div>`;
+    h += `<div class="crit"><div class="crit-h"><span>${k}</span><small>/ 5 pts</small></div>${sliderHTML("cat", k, 5, num(P.cats[k]), ls)}</div>`;
   });
   h += `<div class="elim" data-elim><label><input type="checkbox" data-elim-chk ${P.elim ? "checked" : ""}><span data-elim-txt></span></label></div></details>`;
   h += `<details class="secd" data-sec="q"${secOpen(slot, "q")}><summary class="sec"><span>2. Questions théoriques ${info.court}</span><span><span data-out="q">0.0</span> / 6</span></summary><div data-qs></div></details>`;
@@ -2734,9 +2734,9 @@ function recalc() {
     box.querySelector('[data-out="q"]').textContent = c.q6.toFixed(1);
     box.querySelector('[data-out="mat"]').textContent = c.mat10.toFixed(1);
   });
-  const t = s => FN[F.p[s].fonction].court + (F.solo ? "" : " " + (s === "CE" ? "1" : "2"));
-  const part = s => `Mano ${t(s)} : <b>${res[s].raw.toFixed(1)}</b>/20 · Note <b>${round1(res[s].moy).toFixed(1)}</b>/20`;
-  $("barTxt").innerHTML = `<div>${activeSlots().map(part).join(" &nbsp;|&nbsp; ")}</div><small>Note = manœuvre + bonus questions (jusqu'à +${BONUS_Q_MAX}) + bonus matériel (jusqu'à +${BONUS_MAT_MAX}), maximum 20</small>`;
+  // Barre du bas : seulement la note globale de chaque manœuvrant
+  const who = s => up(F.p[s].name).trim() || FN[F.p[s].fonction].court + (F.solo ? "" : " " + (s === "CE" ? "1" : "2"));
+  $("barTxt").innerHTML = `<div class="bar-notes">${activeSlots().map(s => `<span class="bar-note"><small>${esc(who(s))}</small><b>${round1(res[s].moy).toFixed(1)}</b><i>/20</i></span>`).join("")}</div>`;
   return res;
 }
 function onGridInput(e) {
@@ -3337,7 +3337,7 @@ function showRecap(r) {
   const cells = f => act.map(s => `<td>${f(s)}</td>`).join("");
   const fx = v => (v == null || v === "" || !isFinite(parseFloat(v))) ? "–" : parseFloat(v).toFixed(1);
   $("p-RECAP").innerHTML = `
-    <button class="btn grey noprint" id="btnRecapBack" style="margin-bottom:12px">← Retour à la préparation</button>
+    <button class="btn grey noprint" id="btnRecapBack" style="margin-bottom:12px">← Retour à MDR</button>
     <div class="card"><h2>${solo ? "Bilan récapitulatif individuel" : "Bilan récapitulatif du binôme"}</h2>
       <table class="kv">
         <tr><th>Date</th><td>${esc(fmtDate(r.date))}</td></tr><tr><th>CS</th><td>${esc(up(r.cs))}</td></tr><tr><th>Évaluateur BOI</th><td>${esc(up(r.evaluator))}</td></tr>
@@ -3350,8 +3350,7 @@ function showRecap(r) {
         <tr><td>3. Présentation matériel (/10)</td>${cells(s => fx(r["mat" + s]) + " / 10 → bonus +" + round1(bonusMat(r["mat" + s])).toFixed(1))}<td>Bonus jusqu'à +${BONUS_MAT_MAX}</td></tr>
         <tr style="font-weight:800;background:#f1f5f9"><td>NOTE GLOBALE /20</td>${act.map(s => `<td style="color:${col(s)};white-space:nowrap">${recMoy(r, s).toFixed(1)} / 20</td>`).join("")}<td>Maximum 20</td></tr>
       </tbody></table></div>
-    <div class="card"><h2>${solo ? "Analyse synthétique" : "Analyse synthétique individuelle"}</h2><div class="${solo ? "" : "grid2"}">${act.map(pts).join("")}</div></div>
-    <button class="btn red block noprint" onclick="window.print()">IMPRIMER / ENREGISTRER LE BILAN EN PDF</button>`;
+    <div class="card"><h2>${solo ? "Analyse synthétique" : "Analyse synthétique individuelle"}</h2><div class="${solo ? "" : "grid2"}">${act.map(pts).join("")}</div></div>`;
   $("btnRecapBack").onclick = goMDR;
   showPage("RECAP"); setBar(false);
 }
