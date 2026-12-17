@@ -1,4 +1,4 @@
-const VERSION='epo-tablettes-v11-remarques';
+const VERSION='epo-tablettes-v12-maj';
 const CACHE=VERSION+'-'+self.registration.scope;
 const SHELL=['./','./index.html','./manifest.webmanifest','./install.js','./ssuap.js','./ssuap.css','./pister-core.js','./pister.js','./pister-template.js','./pister.css','./pister-book.js','./pister-book.css','./points-court.js','./suivi.css','./vendor/fflate.js','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 const LIBS=[
@@ -8,10 +8,11 @@ const LIBS=[
 ];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
- await cache.addAll(SHELL);
+ // cache:'reload' : toujours les fichiers publiés, jamais une copie du cache HTTP du navigateur
+ await cache.addAll(SHELL.map(path=>new Request(path,{cache:'reload'})));
  // These optional libraries must not block shell installation if a CDN is down.
  await Promise.allSettled(LIBS.map(async url=>{const response=await fetch(url,{mode:'cors'});if(response.ok)await cache.put(url,response);}));
- // No skipWaiting: apply updates after all existing app windows are closed.
+ // Pas de skipWaiting automatique : la mise à jour s'applique quand l'utilisateur la demande ou à la réouverture.
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const keys=await caches.keys();
@@ -33,3 +34,6 @@ self.addEventListener('fetch',event=>{
 });
 
 
+
+// Bouton « Mettre à jour » de l'appli : la nouvelle version prend la main tout de suite
+self.addEventListener('message',event=>{if(event.data==='epo-update')self.skipWaiting();});

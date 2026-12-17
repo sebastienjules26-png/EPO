@@ -15,7 +15,18 @@
   });
   if ('serviceWorker' in navigator && ['https:','http:'].includes(location.protocol)) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(reg => {
-      const notifyUpdate = () => {if(reg.waiting && navigator.serviceWorker.controller && typeof toast === 'function') toast('Mise à jour disponible : terminez votre évaluation, puis fermez toutes les fenêtres EPO et rouvrez l’application.','info',12000);};
+      // Nouvelle version prête : bouton « Mettre à jour » (l'utilisateur choisit le moment, jamais pendant une saisie)
+      const notifyUpdate = () => {
+        if (!reg.waiting || !navigator.serviceWorker.controller || document.getElementById('epoUpdate')) return;
+        const b = document.createElement('button');
+        b.id = 'epoUpdate'; b.type = 'button'; b.textContent = 'Nouvelle version · Mettre à jour';
+        b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:#14213d;color:#fff;border:0;border-radius:999px;padding:12px 18px;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);min-height:44px';
+        b.onclick = () => { if (!confirm('Mettre à jour EPO maintenant ?\n\nEnregistrez d’abord une évaluation en cours.')) return; let done = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!done) { done = true; location.reload(); } }); reg.waiting && reg.waiting.postMessage('epo-update'); setTimeout(() => location.reload(), 4000); };
+        document.body.appendChild(b);
+      };
+      // vérifie s'il existe une nouvelle version à l'ouverture et au retour sur l'appli
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
       notifyUpdate();
       reg.addEventListener('updatefound', () => {const worker=reg.installing;if(worker)worker.addEventListener('statechange',notifyUpdate);});
     }).catch(() => {if(typeof toast === 'function') toast('Installation hors ligne indisponible. Vous pouvez continuer en ligne.','warning');}));
