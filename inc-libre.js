@@ -7,7 +7,9 @@
    ========================================================================== */
 (function () {
   "use strict";
-  const TYPES = ["CT1", "CGI", "OGC"];
+  const TYPES = ["CT1", "CGI", "OGC", "TRANS"];
+  const LABEL = { CT1: "CT1", CGI: "CGI", OGC: "OGC", TRANS: "Transmissions" };
+  const HOST = t => document.getElementById(t === "TRANS" ? "trans-sec" : "inc-sec-" + t);
   const COLL = "evaluations_incendie";
   const preview = new URLSearchParams(location.search).has("preview");
   const prefix = preview ? "epo_preview_inclibre_" : "epo_inclibre_";
@@ -72,7 +74,7 @@
   function panel(t) {
     return `<div class="subtabs il-views"><button type="button" class="subtab on" data-il-view="eval" data-il-type="${t}">Évaluation</button><button type="button" class="subtab" data-il-view="track" data-il-type="${t}">Suivi</button></div>
     <div class="il-eval" id="il-${t}-eval">
-      <div class="card"><div class="card-h"><span>Évaluation ${t}</span><span class="il-editing" id="il-${t}-editing" hidden>Correction d'une évaluation enregistrée</span></div>
+      <div class="card"><div class="card-h"><span>Évaluation ${LABEL[t]}</span><span class="il-editing" id="il-${t}-editing" hidden>Correction d'une évaluation enregistrée</span></div>
         <p class="il-session" id="il-${t}-session"></p>
         <div class="fld"><label for="il-${t}-evaluator">Évaluateur BOI</label><input type="text" id="il-${t}-evaluator" placeholder="ex : SGT DUPONT" autocomplete="off"></div>
       </div>
@@ -91,10 +93,10 @@
         <div class="card il-w"><h2>Points à améliorer</h2><textarea id="il-${t}-faibles" rows="5" placeholder="Un point par ligne"></textarea></div>
       </div>
       <p class="ss-error" id="il-${t}-error" role="status"></p>
-      <div class="il-actions"><button type="button" class="btn ghost" data-il-cancel="${t}" id="il-${t}-cancel">Annuler l’évaluation</button><button type="button" class="btn red block" data-il-save="${t}">Enregistrer l'évaluation ${t}</button></div>
+      <div class="il-actions"><button type="button" class="btn ghost" data-il-cancel="${t}" id="il-${t}-cancel">Annuler l’évaluation</button><button type="button" class="btn red block" data-il-save="${t}">Enregistrer l'évaluation ${LABEL[t]}</button></div>
     </div>
     <div class="il-track" id="il-${t}-track" hidden>
-      <div class="card"><div class="card-h"><span>Évaluations ${t} enregistrées</span></div>
+      <div class="card"><div class="card-h"><span>Évaluations ${LABEL[t]} enregistrées</span></div>
         <div id="il-${t}-day"></div>
         <div class="tools"><select id="il-${t}-sort" aria-label="Classer ou filtrer"><option value="chronoAsc">Plus ancien → plus récent</option><option value="chronoDesc">Plus récent → plus ancien</option><option value="scoreDesc">Note 20 → 0</option><option value="scoreAsc">Note 0 → 20</option><option value="nameAsc">Nom A → Z</option><option value="nameDesc">Nom Z → A</option><option value="yearsDesc">Ancienneté ↓</option><option value="yearsAsc">Ancienneté ↑</option><option value="ancDesc">Ancienneté fonction ↓</option><option value="ancAsc">Ancienneté fonction ↑</option><option value="gradeDesc">Grade ↓</option><option value="gradeAsc">Grade ↑</option></select><input type="search" id="il-${t}-q" placeholder="Rechercher nom, CS, évaluateur…" aria-label="Rechercher"></div>
         <div class="sv-list" id="il-${t}-list"></div>
@@ -155,7 +157,7 @@
     if (typeof meta !== "undefined") meta.evaluator = d.evaluator;
     editing[t] = null; localStorage.removeItem(prefix + draftKey(t));
     fillForm(t, { evaluator: d.evaluator }); session(t);
-    say(`Évaluation ${t} de ${rec.name} enregistrée (${String(rec.score).replace(".", ",")}/20). Nouvelle évaluation prête.`, "success");
+    say(`Évaluation ${LABEL[t]} de ${rec.name} enregistrée (${String(rec.score).replace(".", ",")}/20). Nouvelle évaluation prête.`, "success");
     setView(t, "eval"); window.scrollTo({ top: 0 });
   }
   function startEdit(t, id) {
@@ -201,7 +203,7 @@
       ${P.html(fo, fa, 3)}
       ${r.com ? `<p class="sv-rem"><b>Remarques :</b> ${E(r.com)}</p>` : ""}
       <details class="sv-more"><summary>Détails</summary><div class="sv-body">
-        <div class="sv-facts"><div><span>Date</span><b>${E(fmtD(r.date))}</b></div><div><span>CS</span><b>${E(r.cs)}</b></div><div><span>Évaluateur</span><b>${E(r.evaluator)}</b></div><div><span>Ancienneté</span><b>${E(senTxt(r))}</b></div><div><span>Anc. fonction</span><b>${E(ancTxt(r))}</b></div><div><span>Module</span><b>${E(r.type)}</b></div></div>
+        <div class="sv-facts"><div><span>Date</span><b>${E(fmtD(r.date))}</b></div><div><span>CS</span><b>${E(r.cs)}</b></div><div><span>Évaluateur</span><b>${E(r.evaluator)}</b></div><div><span>Ancienneté</span><b>${E(senTxt(r))}</b></div><div><span>Anc. fonction</span><b>${E(ancTxt(r))}</b></div><div><span>Module</span><b>${E(LABEL[r.type] || r.type)}</b></div></div>
         ${r.pending ? `<div class="sv-flags">${r.pending ? '<span class="wait">En attente d\'envoi</span>' : ""}</div>` : ""}
         <div class="sv-full"><div><h4>Points forts</h4><ul>${full(fo)}</ul></div><div><h4>Points à améliorer</h4><ul>${full(fa)}</ul></div></div>
         <div class="sv-actions"><button type="button" class="btn ghost sm" data-person-history="${E(r.name)}">Toutes les notes de cet évalué</button><button type="button" class="btn ghost sm" data-il-edit="${E(r.id)}" data-il-type="${r.type}">Modifier</button><button type="button" class="btn danger sm" data-il-del="${E(r.id)}" data-il-type="${r.type}">Supprimer</button></div>
@@ -229,7 +231,7 @@
     if (term) rows = rows.filter(r => [r.name, r.cs, r.evaluator, fmtD(r.date)].some(v => upper(v).includes(term)));
     const sc = rows.map(r => r.score).filter(v => isFinite(v)), best = sc.length ? Math.max(...sc) : null;
     F(t, "list").innerHTML = rows.length ? rows.map(r => card(r, best, D ? D.showCs() : true)).join("")
-      : `<div class="ss-empty"><b>Aucune évaluation ${t} à afficher</b><p>${list.length ? "Aucun résultat pour cette recherche." : "Changez la date ou le CS, ou choisissez « Toutes les dates » / « Tous les CS »."}</p></div>`;
+      : `<div class="ss-empty"><b>Aucune évaluation ${LABEL[t]} à afficher</b><p>${list.length ? "Aucun résultat pour cette recherche." : "Changez la date ou le CS, ou choisissez « Toutes les dates » / « Tous les CS »."}</p></div>`;
   }
   function refresh() { TYPES.forEach(t => { if (F(t, "list")) { renderTrack(t); session(t); } }); }
   function setView(t, v) {
@@ -242,7 +244,7 @@
   /* ---------- Mise en place ---------- */
   function mount() {
     TYPES.forEach(t => {
-      const host = $("inc-sec-" + t); if (!host) return;
+      const host = HOST(t); if (!host) return;
       host.innerHTML = panel(t);
       fillForm(t, load(draftKey(t), { evaluator: M().evaluator || "" }));
       host.addEventListener("input", e => {
@@ -263,7 +265,7 @@
       else if (b.dataset.ilEdit) startEdit(b.dataset.ilType, b.dataset.ilEdit);
       else if (b.dataset.ilDel) {
         const r = all().find(x => x.id === b.dataset.ilDel);
-        if (r && confirm(`Supprimer l'évaluation ${r.type} de ${r.name} du ${fmtD(r.date)} ?`)) { remove(r.id); say("Évaluation supprimée.", "success"); }
+        if (r && confirm(`Supprimer l'évaluation ${LABEL[r.type] || r.type} de ${r.name} du ${fmtD(r.date)} ?`)) { remove(r.id); say("Évaluation supprimée.", "success"); }
       }
     });
     window.addEventListener("epo:session", refresh);

@@ -4,7 +4,7 @@ const errors=[],v=new VirtualConsole();v.on('jsdomError',e=>{if(!e.message.inclu
 const dom=new JSDOM(html,{url:'https://example.test/EPO/?preview=1',runScripts:'dangerously',virtualConsole:v,beforeParse(w){w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};w.confirm=()=>true;}});
 const w=dom.window,d=w.document;w.eval(js);const api=w.EPO_INCLIBRE;
 const set=(id,val)=>{const el=d.getElementById(id);assert(el,id);if(el.type==='checkbox')el.checked=val;else el.value=val;el.dispatchEvent(new w.Event('input',{bubbles:true}));};
-for(const t of ['CT1','CGI','OGC']){assert(d.getElementById('il-'+t+'-name'),t);assert(d.getElementById('il-'+t+'-track'));}
+for(const t of ['CT1','CGI','OGC','TRANS']){assert(d.getElementById('il-'+t+'-name'),t);assert(d.getElementById('il-'+t+'-track'));}
 const cs=d.getElementById('sCS');cs.value='PARM';cs.dispatchEvent(new w.Event('change',{bubbles:true}));
 d.querySelector('[data-il-save="CGI"]').click();assert(d.getElementById('il-CGI-error').textContent.includes('évaluateur'));
 set('il-CGI-evaluator','sgt test');set('il-CGI-name','cpl martin');set('il-CGI-months','8');
