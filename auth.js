@@ -16,6 +16,7 @@
   const say = (m, t) => { if (typeof toast === "function") toast(m, t || "info", 6000); };
   const up = s => String(s || "").trim().toLocaleUpperCase("fr-FR");
 
+  let menuDocWired = false;
   let view = "", auth = null, fdb = null, user = null, profile = null, resolveReady = null, unlocked = false, usersUnsub = null, justSigned = false;
   // Session ouverte tant que l'appli n'est pas fermée (réduite = toujours ouverte) : repère en sessionStorage
   const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
@@ -225,12 +226,14 @@
   /* ---------- Mon compte : modifier son grade et nom (changement de grade), se déconnecter ---------- */
   function toggleMenu(force) {
     let m = $("userMenu");
-    if (m && (force === false || !m.hidden)) { m.hidden = true; return; }
+    if (force === false) { if (m) m.hidden = true; return; }      // fermeture : ne jamais recréer le menu (ex. après déconnexion)
+    if (!user || !profile) return;
+    if (m && !m.hidden) { m.hidden = true; return; }
     if (!m) {
       m = document.createElement("div"); m.id = "userMenu"; m.className = "user-menu"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Mon compte");
       document.body.appendChild(m);
       m.addEventListener("click", e => e.stopPropagation());
-      document.addEventListener("click", () => toggleMenu(false));
+      if (!menuDocWired) { menuDocWired = true; document.addEventListener("click", () => toggleMenu(false)); }
       m.addEventListener("submit", async e => {
         e.preventDefault();
         const v = up(m.querySelector("input").value); if (!v) return;
