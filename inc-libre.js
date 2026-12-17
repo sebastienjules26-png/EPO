@@ -79,7 +79,7 @@
       <div class="card"><h2>Manœuvrant</h2>
         <div class="fld"><label for="il-${t}-name">Grade & nom</label><input type="text" id="il-${t}-name" placeholder="ex : CPL MARTIN" autocomplete="off"></div>
         <label>Ancienneté générale</label>
-        <div class="row fld"><label class="chk"><input type="checkbox" id="il-${t}-junior"> &lt; 1 an</label><input type="number" id="il-${t}-years" min="0" max="40" step="1" placeholder="Ans" aria-label="Ancienneté générale, années"><input type="number" id="il-${t}-months" min="0" max="11" step="1" placeholder="Mois" aria-label="Ancienneté générale, mois"></div>
+        <div class="row fld"><input type="number" id="il-${t}-years" min="0" max="40" step="1" placeholder="Ans" aria-label="Ancienneté générale, années"><input type="number" id="il-${t}-months" min="0" max="11" step="1" placeholder="Mois" aria-label="Ancienneté générale, mois"></div>
         <label>Ancienneté dans la fonction</label>
         <div class="row fld"><input type="number" id="il-${t}-ancY" min="0" max="40" step="1" placeholder="Ans" aria-label="Ancienneté dans la fonction, années"><input type="number" id="il-${t}-ancM" min="0" max="11" step="1" placeholder="Mois" aria-label="Ancienneté dans la fonction, mois"></div>
       </div>
@@ -108,12 +108,11 @@
   const F = (t, k) => $(`il-${t}-${k}`);
   const draftKey = t => "draft_" + t;
   function readForm(t) {
-    return { evaluator: F(t, "evaluator").value, name: F(t, "name").value, junior: F(t, "junior").checked, years: F(t, "years").value, months: F(t, "months").value, ancY: F(t, "ancY").value, ancM: F(t, "ancM").value,
+    return { evaluator: F(t, "evaluator").value, name: F(t, "name").value, junior: false, years: F(t, "years").value, months: F(t, "months").value, ancY: F(t, "ancY").value, ancM: F(t, "ancM").value,
       score: F(t, "score").value, forts: F(t, "forts").value, faibles: F(t, "faibles").value, com: F(t, "com").value };
   }
   function fillForm(t, d) {
-    F(t, "evaluator").value = d.evaluator || ""; F(t, "name").value = d.name || ""; F(t, "junior").checked = !!d.junior;
-    F(t, "years").value = d.years ?? ""; F(t, "months").value = d.months ?? ""; F(t, "ancY").value = d.ancY ?? ""; F(t, "ancM").value = d.ancM ?? ""; F(t, "score").value = d.score ?? "";
+    F(t, "evaluator").value = d.evaluator || ""; F(t, "name").value = d.name || "";     F(t, "years").value = d.years ?? ""; F(t, "months").value = d.months ?? ""; F(t, "ancY").value = d.ancY ?? ""; F(t, "ancM").value = d.ancM ?? ""; F(t, "score").value = d.score ?? "";
     F(t, "forts").value = d.forts || ""; F(t, "faibles").value = d.faibles || ""; F(t, "com").value = d.com || "";
   }
   function session(t) {
@@ -123,14 +122,9 @@
     F(t, "editing").hidden = !r; F(t, "cancel").hidden = !r;
   }
   function autoJunior(t, field) {
-    const y = F(t, "years"), mo = F(t, "months"), j = F(t, "junior");
-    const a = F(t, "ancY"), am = F(t, "ancM"), zeroAnc = () => { if (a.value.trim() === "" && am.value.trim() === "") a.value = 0; };
-    if (field === "junior") { if (j.checked) { y.value = 0; zeroAnc(); } return; }
-    const yb = y.value.trim() === "", mb = mo.value.trim() === "";
-    if (yb && mb) return;
-    const v = yb ? 0 : parseFloat(y.value.replace(",", "."));
-    if (!isFinite(v)) return;
-    j.checked = v < 1; if (j.checked && yb) y.value = 0; if (j.checked) zeroAnc();
+    // plus de case « < 1 an » : on complète seulement « Ans » à 0 quand seuls les mois sont saisis
+    const y = F(t, "years"), mo = F(t, "months");
+    if (y.value.trim() === "" && mo.value.trim() !== "" && Number(mo.value) < 12) y.value = 0;
   }
   function validate(t, d) {
     const m = M(), r = editing[t] && all().find(x => x.id === editing[t]);
@@ -139,7 +133,7 @@
     if (!d.evaluator.trim()) return "Renseignez l'évaluateur.";
     if (!d.name.trim()) return "Renseignez le grade et le nom du manœuvrant.";
     // anciennetés facultatives : contrôle seulement si les deux sont renseignées
-    if ((d.ancY !== "" || d.ancM !== "") && (d.junior || d.years !== "" || d.months !== "") && sen({ years: d.ancY, months: d.ancM }) > sen({ junior: false, years: d.junior && d.years === "" ? 0 : d.years, months: d.months }) + 1e-9) return "L'ancienneté dans la fonction ne peut pas dépasser l'ancienneté générale.";
+    if ((d.ancY !== "" || d.ancM !== "") && (d.years !== "" || d.months !== "") && sen({ years: d.ancY, months: d.ancM }) > sen({ junior: false, years: d.years === "" ? 0 : d.years, months: d.months }) + 1e-9) return "L'ancienneté dans la fonction ne peut pas dépasser l'ancienneté générale.";
     const s = parseFloat(String(d.score).replace(",", "."));
     if (!isFinite(s) || s < 0 || s > 20) return "Notez la manœuvre entre 0 et 20.";
     return "";
@@ -151,8 +145,8 @@
     const old = editing[t] && all().find(x => x.id === editing[t]), m = M(), now = new Date().toISOString();
     const rec = {
       schemaVersion: 1, id: old ? old.id : uid(), type: t, date: old ? old.date : m.date, cs: old ? old.cs : upper(m.cs),
-      evaluator: upper(d.evaluator), name: upper(d.name), junior: !!d.junior,
-      years: d.junior && d.years === "" ? 0 : (d.years === "" ? "" : Number(d.years)), months: d.months === "" ? "" : Number(d.months),
+      evaluator: upper(d.evaluator), name: upper(d.name), junior: d.years !== "" && Number(d.years) < 1,
+      years: d.years === "" ? "" : Number(d.years), months: d.months === "" ? "" : Number(d.months),
       ancY: d.ancY === "" ? (d.ancM === "" ? "" : 0) : Number(d.ancY), ancM: d.ancM === "" ? "" : Number(d.ancM),
       score: Math.round(parseFloat(String(d.score).replace(",", ".")) * 10) / 10,
       forts: d.forts.trim(), faibles: d.faibles.trim(), com: d.com.trim(),
@@ -246,8 +240,7 @@
       host.addEventListener("input", e => {
         const id = e.target.id || "";
         if (id === `il-${t}-years` || id === `il-${t}-months`) autoJunior(t, "years");
-        if (id === `il-${t}-junior`) autoJunior(t, "junior");
-        if (id === `il-${t}-q` || id === `il-${t}-sort`) { renderTrack(t); return; }
+                if (id === `il-${t}-q` || id === `il-${t}-sort`) { renderTrack(t); return; }
         if (!editing[t] && id.startsWith(`il-${t}-`) && F(t, "eval").contains(e.target)) save(draftKey(t), readForm(t));
       });
       host.addEventListener("change", e => { if (e.target.id === `il-${t}-sort`) renderTrack(t); });

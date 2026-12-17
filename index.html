@@ -2531,6 +2531,8 @@ function syncIdentity(slot) {
   const lock = P.junior;
   [g("ancY"), g("ancM")].forEach(i => { i.readOnly = lock; i.style.background = lock ? "#f1f5f9" : "#fff"; });
   box.querySelector("[data-anc]").style.display = P.fonction === "CE" ? "" : "none";
+  // Pas de case « < 1 an » pour le chef d'équipe : l'ancienneté se saisit en ans / mois
+  g("junior").closest("label").style.display = P.fonction === "CE" ? "none" : "";
 }
 function onIdentityInput(e) {
   const box = e.target.closest(".person[data-slot]"); const f = e.target.dataset.f;
