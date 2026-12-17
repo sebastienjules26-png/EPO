@@ -315,3 +315,4 @@ body{
 .ss-who label:first-of-type input{accent-color:var(--rouge)}
 .ss-who span,.ss-who input:checked+span{display:inline!important;min-height:0!important;padding:0!important;border:0!important;background:none!important;font-size:15px!important;justify-content:flex-start}
 .ss-who label:not(:has(input:checked)){opacity:.7;background:rgba(255,255,255,.6)!important;border-color:rgba(20,38,61,.12)!important}
+.session-card::after{inset:auto!important;right:-30px!important;bottom:-40px!important;width:230px!important;height:200px!important;background:url(./icons/g2.png) center/contain no-repeat!important;opacity:.12!important;transform:rotate(-8deg)!important}

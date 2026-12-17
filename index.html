@@ -219,7 +219,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
   <!-- ACCUEIL -->
   <section class="page" id="p-ACCUEIL">
     <div class="home-layout"><div class="card session-card">
-      <h2><span>Votre session</span><span class="pill">01 · Préparer</span></h2>
+      <h2><span>Votre session</span></h2>
       <div class="grid2">
         <div><label for="sDate">Date de l'évaluation</label><input type="date" id="sDate"></div>
         <div><label for="sCS">Centre de secours</label><select id="sCS" class="cs-select"></select></div>
@@ -2456,7 +2456,7 @@ function patch(id, changes, okMsg) {
 function buildNav() {
   const labels = {ACCUEIL:"Accueil",INC:"Incendie",SUIVI:"Suivi · INC MDR",PLANCHE:"Planche",SSUAP:"SSUAP",TRANS:"Transmissions",ENCADREMENT:"Encadrement",REMISE:"Remise",SYNTHESE:"Synthèse globale",C1:"C1"};
   const icons = {ACCUEIL:"⌂",INC:"＋",SUIVI:"▤",SSUAP:"✚",SYNTHESE:"◫",PLANCHE:"▱",TRANS:"◉",ENCADREMENT:"◇",REMISE:"▦"};
-  $("tabs").innerHTML = '<span class="nav-heading">ESPACE DE TRAVAIL</span>' + ["ACCUEIL","INC","SSUAP","TRANS"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<details class="future-nav"><summary>Autres modules <span>À venir</span></summary>' + TABS.filter(t=>!["ACCUEIL","INC","SUIVI","SSUAP","TRANS"].includes(t)).map(t=>`<button class="tab" role="tab" data-tab="${t}">${labels[t]}</button>`).join("") + '</details><div class="nav-foot">BOI · 2e GIS<br><span>Évaluation des manœuvres individuelles</span></div>';
+  $("tabs").innerHTML = '<span class="nav-heading">ESPACE DE TRAVAIL</span>' + ["ACCUEIL","INC","SSUAP","TRANS"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<div class="nav-foot">BOI · 2e GIS</div>';
   $("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) showTab(b.dataset.tab); });
   Object.keys(SUBTABS).forEach(p => {
     const box = $("subs-" + p);
