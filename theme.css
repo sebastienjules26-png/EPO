@@ -207,3 +207,6 @@ fieldset{border-color:rgba(20,38,61,.12)!important;border-radius:16px!important}
 .il-actions{display:flex;gap:12px;align-items:center;margin-bottom:30px}
 .il-actions .btn.block{flex:1}
 @media(max-width:760px){.il-grid{grid-template-columns:1fr;gap:0}.il-actions{flex-direction:column-reverse;align-items:stretch}}
+
+/* Saisie en majuscules partout */
+input[type=text],input[type=search],input:not([type]),textarea{text-transform:uppercase}

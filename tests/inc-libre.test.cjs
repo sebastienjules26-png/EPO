@@ -16,7 +16,7 @@ const rows=api.rowsOf('CGI');assert.equal(rows.length,1);assert.equal(rows[0].sc
 assert.equal(api.rowsOf('CT1').length,0);
 assert(!d.getElementById('il-CGI-track').hidden);assert.equal(d.querySelectorAll('#il-CGI-list .sv-card').length,1);
 assert(d.getElementById('il-CGI-list').textContent.includes('RAS'));
-assert(d.getElementById('il-CGI-gForts').textContent.includes('Bonne reconnaissance'));
+assert(d.getElementById('il-CGI-gForts').textContent.includes('BONNE RECONNAISSANCE'));
 d.querySelector('[data-il-edit]').click();assert.equal(d.getElementById('il-CGI-name').value,'CPL MARTIN');set('il-CGI-score','12');d.querySelector('[data-il-save="CGI"]').click();
 assert.equal(api.rowsOf('CGI').length,1);assert.equal(api.rowsOf('CGI')[0].score,12);
 set('il-CT1-evaluator','sgt test');set('il-CT1-name','sap vide');set('il-CT1-score','10');d.querySelector('[data-il-save="CT1"]').click();assert.equal(api.rowsOf('CT1').length,1,'enregistrable sans ancienneté');assert.equal(api.rowsOf('CT1')[0].years,'');

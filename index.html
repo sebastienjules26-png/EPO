@@ -2218,6 +2218,16 @@ const F = {
   family: "INCENDIE", maneuver: "",
   p: { CE: emptyPerson("CE"), SVT: emptyPerson("SVT") }
 };
+// Tous les champs de saisie s'écrivent en majuscules (appliqué avant tout autre traitement de la saisie)
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (!el || !(el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|search)$/i.test(el.type || "text")))) return;
+  const v = el.value, u = v.toLocaleUpperCase("fr-FR");
+  if (v === u) return;
+  const s = el.selectionStart, n = el.selectionEnd;
+  el.value = u;
+  try { if (s != null) el.setSelectionRange(s, n); } catch (err) {}
+}, true);
 const meta = { date: "", cs: "", evaluator: "" };
 // Centres de secours du 2e GIS (codes de l'appli Cartes G2) : saisie libre impossible
 const CS_G2 = ["BLAN","CHLY","CHOI","CHPY","CHTO","CRET","IVRY","MALF","MASS","NATI","NOGT","NOIS","PARM","POIS","ROUS","RUNG","SEVI","STMR","SUCY","VIJF","VILC","VINC","VISG","VITR"];
