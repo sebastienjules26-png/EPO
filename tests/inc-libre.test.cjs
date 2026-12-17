@@ -1,0 +1,23 @@
+const fs=require('fs'),path=require('path'),assert=require('assert'),{JSDOM,VirtualConsole}=require('jsdom');
+const root=path.join(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),js=fs.readFileSync(path.join(root,'inc-libre.js'),'utf8');
+const errors=[],v=new VirtualConsole();v.on('jsdomError',e=>{if(!e.message.includes('navigation'))errors.push(e.message)});
+const dom=new JSDOM(html,{url:'https://example.test/EPO/?preview=1',runScripts:'dangerously',virtualConsole:v,beforeParse(w){w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};w.confirm=()=>true;}});
+const w=dom.window,d=w.document;w.eval(js);const api=w.EPO_INCLIBRE;
+const set=(id,val)=>{const el=d.getElementById(id);assert(el,id);if(el.type==='checkbox')el.checked=val;else el.value=val;el.dispatchEvent(new w.Event('input',{bubbles:true}));};
+for(const t of ['CT1','CGI','OGC']){assert(d.getElementById('il-'+t+'-name'),t);assert(d.getElementById('il-'+t+'-track'));}
+const cs=d.getElementById('sCS');cs.value='PARM';cs.dispatchEvent(new w.Event('change',{bubbles:true}));
+d.querySelector('[data-il-save="CGI"]').click();assert(d.getElementById('il-CGI-error').textContent.includes('évaluateur'));
+set('il-CGI-evaluator','sgt test');set('il-CGI-name','cpl martin');set('il-CGI-months','8');
+assert.equal(d.getElementById('il-CGI-junior').checked,true);assert.equal(d.getElementById('il-CGI-years').value,'0');
+set('il-CGI-score','25');d.querySelector('[data-il-save="CGI"]').click();assert(d.getElementById('il-CGI-error').textContent.includes('20'));
+set('il-CGI-score','15,5');set('il-CGI-forts','Bonne reconnaissance\nOrdres clairs');set('il-CGI-faibles','Message tardif');set('il-CGI-com','RAS');
+d.querySelector('[data-il-save="CGI"]').click();
+const rows=api.rowsOf('CGI');assert.equal(rows.length,1);assert.equal(rows[0].score,15.5);assert.equal(rows[0].name,'CPL MARTIN');assert.equal(rows[0].cs,'PARM');assert.equal(rows[0].junior,true);
+assert.equal(api.rowsOf('CT1').length,0);
+assert(!d.getElementById('il-CGI-track').hidden);assert.equal(d.querySelectorAll('#il-CGI-list .sv-card').length,1);
+assert(d.getElementById('il-CGI-list').textContent.includes('RAS'));
+assert(d.getElementById('il-CGI-gForts').textContent.includes('Bonne reconnaissance'));
+d.querySelector('[data-il-edit]').click();assert.equal(d.getElementById('il-CGI-name').value,'CPL MARTIN');set('il-CGI-score','12');d.querySelector('[data-il-save="CGI"]').click();
+assert.equal(api.rowsOf('CGI').length,1);assert.equal(api.rowsOf('CGI')[0].score,12);
+d.querySelector('[data-il-del]').click();assert.equal(api.rowsOf('CGI').length,0);
+assert.deepEqual(errors,[]);console.log('PASS: CT1/CGI/OGC évaluation libre, validation, < 1 an auto, suivi, stats, correction, suppression.');

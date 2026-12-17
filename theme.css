@@ -193,3 +193,17 @@ fieldset{border-color:rgba(20,38,61,.12)!important;border-radius:16px!important}
 .section-tab.on{color:var(--nuit)}
 .section-tab.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,var(--rouge),var(--bleu-l))}
 .section-panel{animation:epoIn .3s var(--ease) both}
+
+/* CT1 · CGI · OGC : évaluation libre */
+.il-session{margin:-4px 0 16px;padding:12px 14px;border-radius:14px;background:linear-gradient(100deg,rgba(11,78,162,.07),rgba(201,154,59,.07));border:1px solid rgba(11,78,162,.1);font-size:13px;color:var(--ink)}
+.il-editing{font-family:"Barlow",sans-serif;font-size:12px;font-weight:700;color:#7a5a17;background:rgba(201,154,59,.16);padding:5px 10px;border-radius:999px}
+.il-score{display:flex;align-items:baseline;gap:12px}
+.il-score input{width:170px!important;font-family:var(--head)!important;font-size:42px!important;font-weight:700;text-align:center;min-height:76px!important;color:var(--nuit)}
+.il-score span{font-family:var(--head);font-size:24px;font-weight:700;color:var(--mute)}
+.il-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.il-grid .card{margin-bottom:22px}
+.il-f>h2{color:var(--ok)!important}.il-w>h2{color:var(--rouge-d)!important}
+.il-eval textarea{width:100%;resize:vertical;line-height:1.5;font-size:14px;padding:12px}
+.il-actions{display:flex;gap:12px;align-items:center;margin-bottom:30px}
+.il-actions .btn.block{flex:1}
+@media(max-width:760px){.il-grid{grid-template-columns:1fr;gap:0}.il-actions{flex-direction:column-reverse;align-items:stretch}}
