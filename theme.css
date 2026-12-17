@@ -185,3 +185,11 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--bleu
 fieldset{border-color:rgba(20,38,61,.12)!important;border-radius:16px!important}
 .ss-danger{background:linear-gradient(135deg,rgba(201,154,59,.1),rgba(255,255,255,.7))!important;border-color:rgba(201,154,59,.45)!important}
 @media(max-width:760px){header p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw!important}}
+
+/* Sous-onglets de premier niveau (Incendie > MDR…) */
+.section-tabs{display:flex;gap:6px;margin:-6px 0 18px;border-bottom:1px solid rgba(20,38,61,.12);overflow-x:auto;scrollbar-width:none}
+.section-tab{position:relative;border:0;background:none;padding:10px 18px 12px;font-family:var(--head);font-size:18px;font-weight:700;letter-spacing:.04em;color:var(--mute);cursor:pointer;transition:color .2s}
+.section-tab:hover{color:var(--nuit)}
+.section-tab.on{color:var(--nuit)}
+.section-tab.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,var(--rouge),var(--bleu-l))}
+.section-panel{animation:epoIn .3s var(--ease) both}
