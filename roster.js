@@ -17,7 +17,9 @@
   const keyOf = () => { const m = M(); return m.date && m.cs ? m.date + "_" + up(m.cs) : ""; };
   const FIELDS = '#idCE [data-f="name"], #idSVT [data-f="name"], [data-identity="name"], input[id^="il-"][id$="-name"]';
 
-  let names = [], unsub = null, subKey = "";
+  let names = [], juniors = [], unsub = null, subKey = "";
+  const loadJr = k => { try { return JSON.parse(localStorage.getItem(PFX + "jr_" + k) || "[]"); } catch (e) { return []; } };
+  const storeJr = (k, l) => { try { localStorage.setItem(PFX + "jr_" + k, JSON.stringify(l)); } catch (e) {} };
   const load = k => { try { return JSON.parse(localStorage.getItem(PFX + k) || "[]"); } catch (e) { return []; } };
   const store = (k, l) => { try { localStorage.setItem(PFX + k, JSON.stringify(l)); } catch (e) {} };
   const clean = list => { const out = []; list.map(up).filter(Boolean).forEach(n => { if (!out.includes(n)) out.push(n); }); return out.sort((a, b) => a.localeCompare(b, "fr")); };
@@ -25,24 +27,25 @@
   /* ---------- Abonnement à la liste de la session ---------- */
   function subscribe() {
     const k = keyOf();
-    if (k === subKey && (unsub || preview || typeof db === "undefined" || !db)) { names = load(k); render(); apply(); return; }
+    if (k === subKey && (unsub || preview || typeof db === "undefined" || !db)) { names = load(k); juniors = loadJr(k); render(); apply(); return; }
     if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
-    subKey = k; names = k ? load(k) : []; render(); apply();
+    subKey = k; names = k ? load(k) : []; juniors = k ? loadJr(k) : []; render(); apply();
     if (!k || preview || typeof db === "undefined" || !db) return;
     try {
       unsub = db.collection(COLL).doc(k).onSnapshot(s => {
         if (subKey !== k) return;
-        names = clean((s.exists && s.data().names) || []); store(k, names); render(); apply();
+        names = clean((s.exists && s.data().names) || []); juniors = clean((s.exists && s.data().juniors) || []).filter(n => names.includes(n));
+        store(k, names); storeJr(k, juniors); render(); apply(); window.dispatchEvent(new Event("epo:roster"));
       }, () => { unsub = null; });
     } catch (e) {}
   }
-  async function saveList(list) {
+  async function saveList(list, jr) {
     const k = keyOf();
     if (!k) { say("Choisissez d’abord la date et le CS de la session.", "warning"); return false; }
-    names = clean(list); store(k, names); render(); apply();
+    names = clean(list); juniors = clean(jr || juniors).filter(n => names.includes(n)); store(k, names); storeJr(k, juniors); render(); apply(); window.dispatchEvent(new Event("epo:roster"));
     if (preview || typeof db === "undefined" || !db) return true;
     const m = M(), u = window.EPO_USER;
-    try { await db.collection(COLL).doc(k).set({ date: m.date, cs: up(m.cs), names, updatedAt: new Date().toISOString(), updatedBy: u ? u.name : "", updatedByUid: u ? u.uid : "" }); return true; }
+    try { await db.collection(COLL).doc(k).set({ date: m.date, cs: up(m.cs), names, juniors, updatedAt: new Date().toISOString(), updatedBy: u ? u.name : "", updatedByUid: u ? u.uid : "" }); return true; }
     catch (e) { say("Liste gardée sur cette tablette : envoi refusé (" + (e.code || e.message) + ").", "warning"); return false; }
   }
 
@@ -55,12 +58,13 @@
       <div class="day-bar roster-session"><label>Date <input type="date" data-day-date id="rosterDate"></label><label>CS <select data-day-cs id="rosterCS"></select></label></div>
       <p class="muted" id="rosterInfo"></p>
       <div class="roster-chips" id="rosterChips"></div>
-      <form id="rosterAdd" class="roster-add"><input type="text" id="rosterOne" placeholder="Grade et nom (ex : CPL MARTIN)" autocomplete="off"><button class="btn sm" type="submit">Ajouter</button></form>
+      <form id="rosterAdd" class="roster-add"><input type="text" id="rosterOne" placeholder="Grade et nom (ex : CPL MARTIN)" autocomplete="off"><label class="chk roster-jr"><input type="checkbox" id="rosterOneJr"> &lt; 1 an</label><button class="btn sm" type="submit">Ajouter</button></form>
+      <p class="muted roster-hint">Touchez « &lt; 1 an » sur un nom pour corriger : le statut est repris dans toutes les évaluations.</p>
       <details class="roster-bulk"><summary>Coller une liste (un grade et nom par ligne)</summary><textarea id="rosterBulk" rows="6" placeholder="SGT DUPONT&#10;CPL MARTIN&#10;SAP DURAND"></textarea><button class="btn sm" type="button" id="rosterBulkBtn">Ajouter ces noms</button></details>`;
     host.appendChild(c);
-    $("rosterAdd").addEventListener("submit", async e => { e.preventDefault(); const v = up($("rosterOne").value); if (!v) return; if (names.includes(v)) { say(v + " est déjà dans la liste.", "info"); return; } if (await saveList(names.concat(v)) !== false) $("rosterOne").value = ""; $("rosterOne").focus(); });
+    $("rosterAdd").addEventListener("submit", async e => { e.preventDefault(); const v = up($("rosterOne").value); if (!v) return; if (names.includes(v)) { say(v + " est déjà dans la liste.", "info"); return; } const jr = $("rosterOneJr").checked; if (await saveList(names.concat(v), jr ? juniors.concat(v) : juniors) !== false && !($("rosterOneJr").checked = false)) $("rosterOne").value = ""; $("rosterOne").focus(); });
     $("rosterBulkBtn").addEventListener("click", async () => { const l = $("rosterBulk").value.split(/\n|;/); const n0 = names.length; await saveList(names.concat(l)); $("rosterBulk").value = ""; say((names.length - n0) + " nom(s) ajouté(s).", "success"); });
-    $("rosterChips").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (!b) return; const v = b.dataset.del; if (confirm("Retirer " + v + " de la liste ?")) saveList(names.filter(n => n !== v)); });
+    $("rosterChips").addEventListener("click", e => { const j = e.target.closest("[data-jr]"); if (j) { const v = j.dataset.jr; saveList(names, juniors.includes(v) ? juniors.filter(n => n !== v) : juniors.concat(v)); return; } const b = e.target.closest("[data-del]"); if (!b) return; const v = b.dataset.del; if (confirm("Retirer " + v + " de la liste ?")) saveList(names.filter(n => n !== v)); });
     return c;
   }
   function render() {
@@ -73,7 +77,7 @@
       ? `Session du <b>${E(String(m.date).split("-").reverse().join("/"))}</b> à <b>${E(up(m.cs))}</b>. Inscrivez les manœuvrants à l’avance : le jour J, le grade et nom se choisit dans une liste dans toutes les évaluations.`
       : "Choisissez la date et le CS pour préparer la liste des manœuvrants de cette session.";
     $("rosterAdd").hidden = !k; c.querySelector(".roster-bulk").hidden = !k;
-    $("rosterChips").innerHTML = names.map(n => `<span class="roster-chip">${E(n)}<button type="button" data-del="${E(n)}" aria-label="Retirer ${E(n)}">×</button></span>`).join("");
+    $("rosterChips").innerHTML = names.map(n => { const j = juniors.includes(n); return `<span class="roster-chip${j ? " jr" : ""}">${E(n)}<button type="button" class="jr-toggle" data-jr="${E(n)}" aria-pressed="${j}" title="${j ? "Moins d'un an : toucher pour retirer" : "Toucher si moins d'un an d'ancienneté"}">&lt; 1 an</button><button type="button" data-del="${E(n)}" aria-label="Retirer ${E(n)}">×</button></span>`; }).join("");
   }
 
   /* ---------- Menus déroulants dans les champs « Grade & nom » ---------- */
@@ -105,6 +109,6 @@
     window.addEventListener("epo:session", subscribe);
     window.addEventListener("epo:dbready", () => { subKey = ""; subscribe(); });
   }
-  window.EPORoster = { get names() { return names.slice(); }, save: saveList, refresh: () => { subKey = ""; subscribe(); } };
+  window.EPORoster = { get names() { return names.slice(); }, get juniors() { return juniors.slice(); }, isJunior: n => juniors.includes(up(n)), save: saveList, refresh: () => { subKey = ""; subscribe(); } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0)); else setTimeout(start, 0);
 })();

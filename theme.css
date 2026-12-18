@@ -425,8 +425,8 @@ input[readonly]#evaluator,#ss-evaluator[readonly],[id$="-evaluator"][readonly]{b
   /* voyant de connexion : pastille seule, jamais coupée (l'état reste lisible au toucher et pour les lecteurs d'écran) */
   #sync{order:3;position:static!important;flex:none;width:30px;height:30px;padding:0!important;margin:0!important;max-width:none!important;font-size:0!important;justify-content:center;border-radius:50%!important}
   #sync::before{width:11px!important;height:11px!important;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
-  nav.tabs{top:62px!important;display:grid!important;grid-template-columns:repeat(4,1fr);gap:4px!important;padding:6px!important;overflow:visible!important}
-  nav.tabs .tab{flex-direction:column;justify-content:center;gap:3px!important;min-height:54px;padding:6px 2px!important;font-size:10.5px!important;text-align:center;white-space:nowrap}
+  nav.tabs{top:62px!important;display:grid!important;grid-template-columns:repeat(5,1fr);gap:4px!important;padding:6px!important;overflow:visible!important}
+  nav.tabs .tab{flex-direction:column;justify-content:center;gap:3px!important;min-height:54px;padding:6px 2px!important;font-size:10px!important;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   nav.tabs .tab .nav-icon{width:auto;font-size:18px;margin:0}
   nav.tabs .tab.on{box-shadow:inset 0 -3px var(--laiton)!important}
   main{padding:18px 12px 110px!important}
@@ -568,3 +568,36 @@ body.sun .subtab.on,body.sun .section-tab.on{background:#0b1d33!important;color:
 body.sun .sv-score b{font-size:30px}
 body.sun .pr-chip{min-height:48px;font-size:15px;border-width:2px}
 body.sun .mic-btn{width:52px;height:52px}
+
+/* ---------- < 1 an (liste des manœuvrants) ---------- */
+.jr-tag{display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(201,154,59,.18);color:#7a5a12;font:700 11.5px/1.4 var(--head);letter-spacing:.03em;vertical-align:middle}
+.jr-tag[hidden]{display:none}
+.roster-add{align-items:center}
+.roster-jr{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:12px;background:rgba(201,154,59,.12);font-weight:700;white-space:nowrap;cursor:pointer}
+.roster-jr input{width:20px;height:20px;accent-color:var(--laiton);margin:0}
+.roster-hint{font-size:12.5px;margin:6px 0 0}
+.roster-chip .jr-toggle{width:auto;height:28px;min-width:0;white-space:nowrap;border:1px dashed rgba(20,38,61,.3);background:transparent;color:var(--mute);border-radius:999px;padding:0 9px;margin:0 0 0 6px;font:700 11.5px/1 var(--head);cursor:pointer}
+.roster-chip.jr .jr-toggle{border:1px solid transparent;background:rgba(201,154,59,.25);color:#6b4e0e}
+
+/* ---------- Planche ---------- */
+.pl-help{margin:4px 0 14px}
+.pl-list{display:grid;gap:8px}
+.pl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:14px;background:rgba(255,255,255,.85);border:1px solid var(--line);transition:border-color .15s,background .15s}
+.pl-row.done{border-color:rgba(20,128,94,.3);background:rgba(20,128,94,.04)}
+.pl-who{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
+.pl-who b{font:700 16px/1.2 var(--head);letter-spacing:.02em;color:var(--ink)}
+.pl-wait{color:var(--mute);margin-left:6px}
+.pl-notes{display:grid;grid-template-columns:repeat(4,minmax(58px,1fr));gap:6px}
+.pl-note{min-height:48px;min-width:58px;border-radius:12px;border:1.5px solid rgba(20,38,61,.16);background:#fff;font:700 17px/1 var(--head);color:var(--ink);cursor:pointer;transition:background .12s,color .12s,border-color .12s,transform .08s}
+.pl-note:active{transform:scale(.95)}
+.pl-note.n-ECHEC{font-size:14px}
+.pl-note.on{color:#fff;border-color:transparent;box-shadow:0 6px 14px -8px rgba(11,29,51,.6)}
+.pl-note.n-ECHEC.on{background:var(--bad)}
+.pl-note.n-10.on{background:var(--warn)}
+.pl-note.n-15.on{background:var(--bleu)}
+.pl-note.n-20.on{background:var(--ok)}
+.pl-note:disabled{opacity:.5}
+@media(max-width:600px){.pl-row{grid-template-columns:1fr;gap:8px}.pl-notes{grid-template-columns:repeat(4,1fr)}}
+.role-pister [data-pl-view="eval"],.role-pister [data-pl-del]{display:none!important}
+body.sun .pl-note{min-height:56px;border:2px solid #0b1d33}
+body.sun .pl-row{background:#fff;border:2px solid #0b1d33}

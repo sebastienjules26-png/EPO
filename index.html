@@ -320,7 +320,7 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
     </div>
 </section>
 
-  <section class="page" id="p-PLANCHE"><div class="card"><h2>Planche</h2><p class="muted">Onglet à venir.</p></div></section>
+  <section class="page" id="p-PLANCHE"><div class="page-intro"><h2>Planche</h2></div><div class="section-panel" id="planche-sec"></div></section>
 
   <section class="page" id="p-SSUAP"></section>
 
@@ -2237,7 +2237,7 @@ document.addEventListener("input", e => {
   try { if (s != null) el.setSelectionRange(s, n); } catch (err) {}
 }, true);
 // Icônes des onglets (menu et titre de chaque page)
-const NAV_ICONS = {ACCUEIL:"⌂",INC:"<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22c4 0 7-2.8 7-6.8 0-3.3-2.2-5.6-3.9-7.4-.4 1.9-1.4 3.1-2.6 3.7.3-3.4-1.2-6.4-4-8.5.2 3-1.3 5-2.8 6.9C4.6 11.2 5 12.5 5 15.2 5 19.2 8 22 12 22Z\"/><path d=\"M12 22c-1.7 0-3-1.2-3-3 0-1.6 1.1-2.6 2-3.6.4 1 1 1.5 1.8 1.7-.2-1.2.4-2.3 1.2-3 .6 1.1 1 2.3 1 3.4V19c0 1.8-1.3 3-3 3Z\"/></svg>",SUIVI:"▤",SSUAP:"✚",SYNTHESE:"◫",PLANCHE:"▱",TRANS:"<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2.5\" y=\"4\" width=\"19\" height=\"12.5\" rx=\"2\"/><path d=\"M8 20.5h8M12 16.5v4\"/></svg>",ENCADREMENT:"◇",REMISE:"▦"};
+const NAV_ICONS = {ACCUEIL:"⌂",INC:"<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 22c4 0 7-2.8 7-6.8 0-3.3-2.2-5.6-3.9-7.4-.4 1.9-1.4 3.1-2.6 3.7.3-3.4-1.2-6.4-4-8.5.2 3-1.3 5-2.8 6.9C4.6 11.2 5 12.5 5 15.2 5 19.2 8 22 12 22Z\"/><path d=\"M12 22c-1.7 0-3-1.2-3-3 0-1.6 1.1-2.6 2-3.6.4 1 1 1.5 1.8 1.7-.2-1.2.4-2.3 1.2-3 .6 1.1 1 2.3 1 3.4V19c0 1.8-1.3 3-3 3Z\"/></svg>",SUIVI:"▤",SSUAP:"✚",SYNTHESE:"◫",PLANCHE:"<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"13\" y=\"3\" width=\"6\" height=\"18\" rx=\"1\"/><path d=\"M3 21h18\"/><circle cx=\"8.5\" cy=\"6.2\" r=\"1.8\"/><path d=\"M9.6 8.4 13 4.2M8.5 8.2v5.6M8.5 13.8l-1.6 4.4M8.5 13.8l3.6 2.4 1 .1\"/></svg>",TRANS:"<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2.5\" y=\"4\" width=\"19\" height=\"12.5\" rx=\"2\"/><path d=\"M8 20.5h8M12 16.5v4\"/></svg>",ENCADREMENT:"◇",REMISE:"▦"};
 function decorateIntros() {
   document.querySelectorAll(".page[id^='p-'] .page-intro h2").forEach(h2 => {
     const ic = NAV_ICONS[h2.closest(".page").id.slice(2)];
@@ -2509,7 +2509,7 @@ function patch(id, changes, okMsg) {
 function buildNav() {
   const labels = {ACCUEIL:"Accueil",INC:"Incendie",SUIVI:"Suivi · INC MDR",PLANCHE:"Planche",SSUAP:"SSUAP",TRANS:"Transmissions",ENCADREMENT:"Encadrement",REMISE:"Remise",SYNTHESE:"Synthèse globale",C1:"C1"};
   const icons = NAV_ICONS;
-  $("tabs").innerHTML = '<span class="nav-heading">ESPACE DE TRAVAIL</span>' + ["ACCUEIL","INC","SSUAP","TRANS"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<div class="nav-foot">BOI · 2e GIS<br><span>Application créée par PATTÉ Sébastien</span></div>';
+  $("tabs").innerHTML = '<span class="nav-heading">ESPACE DE TRAVAIL</span>' + ["ACCUEIL","PLANCHE","INC","SSUAP","TRANS"].map(t => `<button class="tab" role="tab" data-tab="${t}"><span class="nav-icon" aria-hidden="true">${icons[t]}</span>${labels[t]}</button>`).join("") + '<div class="nav-foot">BOI · 2e GIS<br><span>Application créée par PATTÉ Sébastien</span></div>';
   $("tabs").addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) showTab(b.dataset.tab); });
   Object.keys(SUBTABS).forEach(p => {
     const box = $("subs-" + p);
@@ -2578,8 +2578,8 @@ function identityHTML(slot) {
     <div class="fld"><label>Fonction</label>
       <div class="bigselect ss-fixed-role" data-role-label></div><select data-f="fonction" hidden><option value="CE">Chef d'équipe (CE)</option><option value="SVT">Servant (SVT)</option></select></div>
     <div class="fld"><label>Grade & nom</label><input type="text" data-f="name" placeholder="${ce ? "ex : CPL MARTIN" : "ex : SAP DURAND"}" autocomplete="off"></div>
-    <label>Ancienneté générale</label>
-    <div class="row fld"><label class="chk"><input type="checkbox" data-f="junior"> &lt; 1 an</label>
+    <label>Ancienneté générale <span class="jr-tag" data-jr-tag hidden>&lt; 1 an</span></label>
+    <div class="row fld">
       <input type="number" data-f="years" min="0" max="40" placeholder="Ans"><input type="number" data-f="months" min="0" max="11" placeholder="Mois"></div>
     <div data-anc><label>Ancienneté CE</label>
       <div class="row"><input type="number" data-f="ancY" min="0" max="40" placeholder="Ans CE"><input type="number" data-f="ancM" min="0" max="11" placeholder="Mois"></div></div>
@@ -2588,13 +2588,13 @@ function identityHTML(slot) {
 function syncIdentity(slot) {
   const P = F.p[slot], box = document.querySelector(`#id${slot} .person`);
   const g = f => box.querySelector(`[data-f="${f}"]`);
-  g("fonction").value = P.fonction; box.querySelector("[data-role-label]").textContent = FN[P.fonction].titre; g("name").value = P.name; g("junior").checked = P.junior;
+  g("fonction").value = P.fonction; box.querySelector("[data-role-label]").textContent = FN[P.fonction].titre; g("name").value = P.name;
   g("years").value = P.years; g("months").value = P.months; g("ancY").value = P.ancY; g("ancM").value = P.ancM;
   const lock = P.junior;
   [g("ancY"), g("ancM")].forEach(i => { i.readOnly = lock; i.style.background = lock ? "#f1f5f9" : "#fff"; });
   box.querySelector("[data-anc]").style.display = P.fonction === "CE" ? "" : "none";
-  // Pas de case « < 1 an » pour le chef d'équipe : l'ancienneté se saisit en ans / mois
-  g("junior").closest("label").style.display = P.fonction === "CE" ? "none" : "";
+  // « < 1 an » : coché dans la liste des manœuvrants (Accueil) ou déduit de l'ancienneté saisie
+  box.querySelector("[data-jr-tag]").hidden = !P.junior;
 }
 function onIdentityInput(e) {
   const box = e.target.closest(".person[data-slot]"); const f = e.target.dataset.f;
@@ -2617,6 +2617,11 @@ function onIdentityInput(e) {
         else if (P.junior) { P.junior = false; syncIdentity(slot); }
       }
     }
+  }
+  if (f === "name") {
+    const rj = !!(window.EPORoster && EPORoster.isJunior(P.name)), yb = String(P.years ?? "").trim() === "", y = parseFloat(String(P.years).replace(",", "."));
+    if (rj && !P.junior) { P.junior = true; if (yb) P.years = 0; P.ancY = 0; P.ancM = 0; syncIdentity(slot); }
+    else if (!rj && P.junior && !(isFinite(y) && y < 1)) { P.junior = false; syncIdentity(slot); }
   }
   if (f === "name") { const w = document.querySelector(`#grid .person[data-slot="${slot}"] .who`); if (w) w.textContent = up(P.name) || "Non renseigné"; if (F.editingId != null) updateEditInfo(); }
   if (f === "fonction") { if (enforceQuestionLevel(slot)) saveFormSoon(); syncIdentity(slot); if (F.open || F.editingId != null) { buildGrid(); } }
@@ -2958,7 +2963,7 @@ function buildRecord() {
   };
   const blank = v => v == null || String(v).trim() === "";
   activeSlots().forEach(s => {
-    const P = F.p[s], c = computePerson(P, elimOn), junior = !!P.junior;
+    const P = F.p[s], c = computePerson(P, elimOn), junior = !!P.junior || !!(window.EPORoster && EPORoster.isJunior(P.name));
     // Ancienneté laissée vide : enregistrée « non renseignée » (null), jamais remplacée par une valeur inventée
     const years = junior ? 0 : (blank(P.years) && blank(P.months) ? null : num(P.years));
     const anc = junior ? 0 : (P.fonction === "CE" && blank(P.ancY) && blank(P.ancM) ? null : num(P.ancY));
@@ -3635,6 +3640,7 @@ bootCloud();
 <form method="dialog"><button class="btn block">Compris</button></form></dialog>
 <script src="./ssuap.js"></script>
 <script src="./inc-libre.js"></script>
+<script src="./planche.js"></script>
 <link rel="stylesheet" href="./suivi.css">
 <link rel="stylesheet" href="./theme.css">
 <script src="./install.js" defer></script>

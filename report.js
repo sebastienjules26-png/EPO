@@ -104,6 +104,7 @@
       }
       const ss = document.getElementById("ss-tab-track"); if (ss && !ss.classList.contains("on") && document.getElementById("p-SSUAP")?.classList.contains("on")) ss.click();
       if (window.EPO_INCLIBRE) EPO_INCLIBRE.TYPES.forEach(t => { const tr = document.getElementById(`il-${t}-track`); if (tr && tr.hidden) EPO_INCLIBRE.setView(t, "track"); });
+      if (window.EPO_PLANCHE && document.getElementById("p-PLANCHE")?.classList.contains("on") && !document.getElementById("pl-eval")?.hidden) EPO_PLANCHE.setView("track");
       const home = document.querySelector('[data-home="roster"].on'); if (home) home.parentElement.querySelector('[data-home="session"]').click();
     } catch (e) { console.warn(e); }
   }

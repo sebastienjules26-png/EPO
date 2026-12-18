@@ -159,7 +159,7 @@
     const old = editing[t] && all().find(x => x.id === editing[t]), m = M(), now = new Date().toISOString();
     const rec = {
       schemaVersion: 1, id: old ? old.id : uid(), type: t, date: old ? old.date : m.date, cs: old ? old.cs : upper(m.cs),
-      evaluator: upper(d.evaluator), name: upper(d.name), junior: d.years !== "" && Number(d.years) < 1,
+      evaluator: upper(d.evaluator), name: upper(d.name), junior: (d.years !== "" && Number(d.years) < 1) || !!(window.EPORoster && EPORoster.isJunior(d.name)),
       years: d.years === "" ? "" : Number(d.years), months: d.months === "" ? "" : Number(d.months),
       ancY: d.ancY === "" ? (d.ancM === "" ? "" : 0) : Number(d.ancY), ancM: d.ancM === "" ? "" : Number(d.ancM),
       score: Math.round(parseFloat(String(d.score).replace(",", ".")) * 10) / 10,

@@ -313,7 +313,7 @@
 
   /* ---------- Libérer de l'espace : suppression des suivis et listes anciens (administrateur) ---------- */
   const PURGE_SETS = {
-    suivis: [["evaluations", "Suivi Incendie · MDR"], ["evaluations_ssuap", "Suivi SSUAP"], ["evaluations_incendie", "Suivis CT1 · CGI · OGC · Transmissions"]],
+    suivis: [["evaluations", "Suivi Incendie · MDR"], ["evaluations_ssuap", "Suivi SSUAP"], ["evaluations_incendie", "Suivis CT1 · CGI · OGC · Transmissions"], ["evaluations_planche", "Suivi Planche"]],
     listes: [["rosters", "Listes de manœuvrants"]]
   };
   let purgePlan = null;
@@ -337,7 +337,7 @@
         <label class="purge-field"><span>Supprimer ce qui date de plus de</span>
           <select id="purgeAge"><option value="1">1 mois</option><option value="3">3 mois</option><option value="6">6 mois</option><option value="12" selected>1 an</option><option value="24">2 ans</option><option value="0">Tout, quelle que soit la date</option></select></label>
         <div class="purge-what"><span>Données concernées</span>
-          <label class="check"><input type="checkbox" id="purgeSuivis" checked> Suivis (MDR, SSUAP, CT1, CGI, OGC, Transmissions)</label>
+          <label class="check"><input type="checkbox" id="purgeSuivis" checked> Suivis (Planche, MDR, SSUAP, CT1, CGI, OGC, Transmissions)</label>
           <label class="check"><input type="checkbox" id="purgeListes" checked> Listes de manœuvrants</label></div>
       </div>
       <div class="purge-actions"><button type="button" class="btn" id="purgeScan">Compter les éléments à supprimer</button></div>

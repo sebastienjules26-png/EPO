@@ -126,14 +126,14 @@
     const t = today();
     if (u.role === "pister") {
       let burst = [], tm = null, first = {};
-      const LBL = { evaluations: "MDR", evaluations_ssuap: "SSUAP", evaluations_incendie: null };
+      const LBL = { evaluations: "MDR", evaluations_ssuap: "SSUAP", evaluations_incendie: null, evaluations_planche: "Planche" };
       const name = (c, r) => c === "evaluations" ? [r.candidateCE, r.solo ? "" : r.candidateSVT].filter(Boolean).join(" / ") : c === "evaluations_ssuap" ? (r.people || []).filter(p => !p.absent).map(p => p.name).join(" / ") : r.name;
       Object.keys(LBL).forEach(c => {
         try {
           unsubs.push(db.collection(c).where("date", ">=", t).onSnapshot(snap => {
             if (!first[c]) { first[c] = true; return; }
             snap.docChanges().forEach(ch => {
-              if (ch.type !== "added" || ch.doc.metadata.hasPendingWrites) return;
+              if (ch.type !== "added" || !ch.doc || (ch.doc.metadata && ch.doc.metadata.hasPendingWrites)) return;
               const r = ch.doc.data(); burst.push(`${LBL[c] || (r.type === "TRANS" ? "Transmissions" : r.type)} · ${name(c, r) || "?"}${r.cs ? " (" + r.cs + ")" : ""}`);
             });
             if (burst.length) { clearTimeout(tm); tm = setTimeout(() => { const n = burst.length; notify(n > 1 ? n + " nouvelles évaluations à reporter au PISTER" : "Nouvelle évaluation à reporter au PISTER", burst.slice(0, 4).join(" · ") + (n > 4 ? "…" : ""), "epo-pister"); burst = []; }, 4000); }
@@ -145,7 +145,7 @@
       try {
         unsubs.push(db.collection("rosters").where("date", ">=", t).onSnapshot(snap => {
           snap.docChanges().forEach(ch => {
-            if (ch.type === "removed" || ch.doc.metadata.hasPendingWrites) return;
+            if (ch.type === "removed" || !ch.doc || (ch.doc.metadata && ch.doc.metadata.hasPendingWrites)) return;
             const r = ch.doc.data(), sig = ch.doc.id + "@" + (r.updatedAt || "");
             if (s.has(sig)) return; s.add(sig);
             const mine = r.updatedByUid ? r.updatedByUid === u.uid : r.updatedBy === u.name;
