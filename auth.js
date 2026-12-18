@@ -184,6 +184,11 @@
         window.dispatchEvent(new CustomEvent("epo:user", { detail: window.EPO_USER }));
         chip();
         if (p.role === "admin" && was.role !== "admin") adminPanel();
+        if (was.role === "admin" && p.role !== "admin") {   // profil administrateur retiré : les outils d'administration disparaissent
+          if (usersUnsub) { try { usersUnsub(); } catch (e) {} usersUnsub = null; }
+          ["usersCard", "purgeCard"].forEach(id => { const el = $(id); if (el) el.remove(); });
+          const tab = $("homeTabUsers"); if (tab) tab.hidden = true; if (typeof showHome === "function" && $("home-users") && !$("home-users").hidden) showHome("session");
+        }
       }
     }, () => {});
   }
@@ -273,8 +278,8 @@
       host.appendChild(card);
       card.addEventListener("change", async e => {
         const sel = e.target.closest("[data-role-of]"); if (!sel) return;
-        const lbl = sel.value === "pister" ? "PISTER (consultation des suivis et report au PISTER, sans saisie d'évaluation)" : "Évaluateur";
-        if (!confirm(`Donner à ${sel.dataset.name} le profil ${lbl} ?`)) { sel.value = sel.value === "pister" ? "user" : "pister"; return; }
+        const lbl = { pister: "PISTER (consultation des suivis et report au PISTER, sans saisie d'évaluation)", admin: "Administrateur (évalue, valide les comptes, choisit les profils et peut libérer de l'espace)", user: "Évaluateur" }[sel.value];
+        if (!confirm(`Donner à ${sel.dataset.name} le profil ${lbl} ?`)) { sel.value = sel.dataset.was; return; }
         try { await fdb.collection("users").doc(sel.dataset.roleOf).update({ role: sel.value, updatedAt: new Date().toISOString(), updatedBy: user.email }); say("Profil mis à jour.", "success"); }
         catch (err) { say("Modification impossible (" + (err.code || err.message) + ").", "error"); }
       });
@@ -301,7 +306,7 @@
       const order = { pending: 0, active: 1, disabled: 2 };
       list.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(a.name).localeCompare(String(b.name), "fr"));
       const lab = { pending: "En attente", active: "Actif", disabled: "Désactivé" };
-      $("usersList").innerHTML = list.length ? list.map(u => `<div class="user-row ${E(u.status)}"><div><b>${E(u.name)}</b><small>${E(u.email)}${u.role === "admin" ? " · administrateur" : ""}</small>${u.role === "admin" ? "" : `<select class="user-role" data-role-of="${E(u.uid)}" data-name="${E(u.name)}" aria-label="Profil de ${E(u.name)}"><option value="user"${u.role !== "pister" ? " selected" : ""}>Évaluateur</option><option value="pister"${u.role === "pister" ? " selected" : ""}>PISTER (consultation et report)</option></select>`}</div><span class="user-st">${lab[u.status] || E(u.status)}</span><button class="btn ghost sm" data-rename="${E(u.uid)}" data-name="${E(u.name)}">Grade</button>${u.role === "admin" ? "<span></span>" : u.status === "active"
+      $("usersList").innerHTML = list.length ? list.map(u => `<div class="user-row ${E(u.status)}"><div><b>${E(u.name)}</b><small>${E(u.email)}${u.uid === user.uid ? " · vous" : ""}</small>${u.uid === user.uid ? `<span class="user-role-me">Administrateur</span>` : `<select class="user-role" data-role-of="${E(u.uid)}" data-name="${E(u.name)}" data-was="${E(u.role || "user")}" aria-label="Profil de ${E(u.name)}"><option value="user"${!["pister", "admin"].includes(u.role) ? " selected" : ""}>Évaluateur</option><option value="pister"${u.role === "pister" ? " selected" : ""}>PISTER (consultation et report)</option><option value="admin"${u.role === "admin" ? " selected" : ""}>Administrateur</option></select>`}</div><span class="user-st">${lab[u.status] || E(u.status)}</span><button class="btn ghost sm" data-rename="${E(u.uid)}" data-name="${E(u.name)}">Grade</button>${u.uid === user.uid ? "<span></span>" : u.status === "active"
         ? `<button class="btn danger sm" data-user="${E(u.uid)}" data-status="disabled" data-name="${E(u.name)}">Désactiver</button>`
         : `<button class="btn sm" data-user="${E(u.uid)}" data-status="active" data-was="${E(u.status)}" data-name="${E(u.name)}">${u.status === "pending" ? "Valider" : "Réactiver"}</button>`}</div>`).join("")
         : '<p class="muted">Aucun utilisateur.</p>';

@@ -8,7 +8,7 @@ async function scenario(kind){
   if(kind==='pending')w.localStorage.setItem('epo_ssuap_queue',JSON.stringify({[rec.id]:{record:rec,baseRevision:0,seq:'s1'}}));
   else w.localStorage.setItem('epo_ssuap_cache',JSON.stringify([rec]));}}),w=dom.window;
  w.mock={collection:()=>({doc:id=>({id,delete:async()=>{deleted.push(id);}}),onSnapshot:()=>()=>{}}),runTransaction:async()=>{throw Object.assign(new Error('x'),{code:'unavailable'})}};
- w.eval('db=window.mock');w.eval(source);await new Promise(r=>setTimeout(r,15));
+ w.eval('db=window.mock');w.eval(source);await new Promise(r=>setTimeout(r,15));w.showTab('SYNTHESE');
  const btn=w.document.querySelector(`[data-ss-del="${rec.id}"]`);assert(btn,'bouton Supprimer présent');btn.click();await new Promise(r=>setTimeout(r,15));
  const cache=JSON.parse(w.localStorage.getItem('epo_ssuap_cache')||'[]'),queue=JSON.parse(w.localStorage.getItem('epo_ssuap_queue')||'{}');
  if(kind==='server'){assert.deepEqual(deleted,[rec.id]);assert.equal(cache.length,0);assert(!w.document.querySelector(`[data-ss-del="${rec.id}"]`));}

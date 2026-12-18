@@ -65,7 +65,13 @@
     });
   }
   if (SR) {
-    const mo = new MutationObserver(muts => { for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) decorate(n.parentNode || n); });
+    // une seule passe groupée après chaque série de changements (les suivis ajoutent des dizaines de cartes d'un coup)
+    let pend = false;
+    const mo = new MutationObserver(muts => {
+      if (pend) return;
+      if (!muts.some(m => [...m.addedNodes].some(n => n.nodeType === 1 && (n.matches && n.matches("textarea") || n.querySelector && n.querySelector("textarea"))))) return;
+      pend = true; requestAnimationFrame(() => { pend = false; decorate(document); });
+    });
     const boot = () => { decorate(document); mo.observe(document.body, { childList: true, subtree: true }); };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
     document.addEventListener("visibilitychange", () => { if (document.hidden) stopDict(); });

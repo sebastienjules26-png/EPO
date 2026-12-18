@@ -614,3 +614,4 @@ body.sun .pl-row{background:#fff;border:2px solid #0b1d33}
   nav.tabs .tab{min-height:52px;padding:6px 0!important;font-size:9.5px!important;letter-spacing:0}
   nav.tabs .tab .nav-icon svg{width:19px;height:19px}
 }
+.user-role-me{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:rgba(11,29,51,.08);color:var(--nuit);font:700 12px/1.4 var(--head)}
