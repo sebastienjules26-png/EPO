@@ -22,6 +22,7 @@
   const M = () => (typeof meta !== "undefined" ? meta : { date: today(), cs: "", evaluator: "" });
   const uid = () => "il" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const fmtD = d => String(d || "").split("-").reverse().join("/");
+  const RP = () => window.EPOReport;
   const upper = s => String(s || "").trim().toUpperCase();
 
   let server = load("cache", []);           // copie locale du serveur
@@ -53,15 +54,18 @@
       for (const [id, q] of Object.entries(queue)) {
         const ref = db.collection(COLL).doc(id);
         try {
-          if (q.deleted) await ref.delete(); else await ref.set(q.record);
+          const hist = q.hist || [];
+          if (q.deleted) await ref.delete();
+          else await ref.set(hist.length ? { ...q.record, history: firebase.firestore.FieldValue.arrayUnion(...hist) } : q.record, { merge: true });
           // copie locale à jour tout de suite (sans attendre le retour du serveur)
-          server = server.filter(r => r.id !== id); if (!q.deleted) server.push(q.record); save("cache", server);
+          const was = server.find(r => r.id === id) || {};
+          server = server.filter(r => r.id !== id); if (!q.deleted) server.push({ ...q.record, pister: was.pister, history: (was.history || []).concat(hist) }); save("cache", server);
           delete queue[id]; save("queue", queue);
         } catch (e) { say("Envoi impossible (" + (e.code || e.message) + ") : l'évaluation reste sur cet appareil et repartira plus tard.", "warning"); break; }
       }
     } finally { sending = false; refresh(); }
   }
-  function store(record) { queue[record.id] = { record }; save("queue", queue); refresh(); flush(); }
+  function store(record, h) { const prev = queue[record.id]; queue[record.id] = { record, hist: [...((prev && prev.hist) || []), ...(h ? [h] : [])] }; save("queue", queue); refresh(); flush(); }
   function remove(id) { queue[id] = { deleted: true }; save("queue", queue); refresh(); flush(); }
 
   /* ---------- Ancienneté ---------- */
@@ -100,7 +104,8 @@
     <div class="il-track" id="il-${t}-track" hidden>
       <div class="card"><div class="card-h"><span>Évaluations enregistrées</span></div>
         <div id="il-${t}-day"></div>
-        <div class="tools"><select id="il-${t}-sort" aria-label="Classer ou filtrer"><option value="chronoAsc">Plus ancien → plus récent</option><option value="chronoDesc">Plus récent → plus ancien</option><option value="scoreDesc">Note 20 → 0</option><option value="scoreAsc">Note 0 → 20</option><option value="nameAsc">Nom A → Z</option><option value="nameDesc">Nom Z → A</option><option value="yearsDesc">Ancienneté ↓</option><option value="yearsAsc">Ancienneté ↑</option><option value="ancDesc">Ancienneté fonction ↓</option><option value="ancAsc">Ancienneté fonction ↑</option><option value="gradeDesc">Grade ↓</option><option value="gradeAsc">Grade ↑</option></select><input type="search" id="il-${t}-q" placeholder="Rechercher nom, CS, évaluateur…" aria-label="Rechercher"></div>
+        <div class="tools"><select id="il-${t}-sort" aria-label="Classer ou filtrer"><option value="chronoAsc">Plus ancien → plus récent</option><option value="chronoDesc">Plus récent → plus ancien</option><option value="scoreDesc">Note 20 → 0</option><option value="scoreAsc">Note 0 → 20</option><option value="nameAsc">Nom A → Z</option><option value="nameDesc">Nom Z → A</option><option value="yearsDesc">Ancienneté ↓</option><option value="yearsAsc">Ancienneté ↑</option><option value="ancDesc">Ancienneté fonction ↓</option><option value="ancAsc">Ancienneté fonction ↑</option><option value="gradeDesc">Grade ↓</option><option value="gradeAsc">Grade ↑</option></select><input type="search" id="il-${t}-q" placeholder="Rechercher nom, CS, évaluateur…" aria-label="Rechercher"><select id="il-${t}-pister" class="pr-filter" aria-label="Filtrer selon le report au PISTER"><option value="">PISTER : tout afficher</option><option value="todo">Reste à reporter</option><option value="stale">Modifiées après report</option><option value="done">Déjà reportées</option></select></div>
+        <div class="pr-counter" id="il-${t}-prc"></div>
         <div class="sv-list" id="il-${t}-list"></div>
         <details class="collective-details"><summary>Statistiques et bilan collectif</summary><div class="sth" style="margin-top:10px">Indicateurs globaux</div><div class="stats" id="il-${t}-st-glob"></div><div class="sth">Anciennetés moyennes</div><div class="stats" id="il-${t}-st-sen"></div><div class="sth">Parts de notes &lt; 14 et &lt; 10</div><div class="stats" id="il-${t}-st-pct"></div><div class="sth">Bilan collectif</div><div class="grid2"><div class="col-ok"><h4>3 POINTS FORTS COLLECTIFS</h4><ul id="il-${t}-gForts"></ul></div><div class="col-ko"><h4>3 POINTS À AMÉLIORER COLLECTIFS</h4><ul id="il-${t}-gFaibles"></ul></div></div></details>
       </div>
@@ -147,6 +152,7 @@
     return "";
   }
   function saveEval(t) {
+    if (RP() && RP().isPister()) return;
     const d = readForm(t), err = validate(t, d);
     F(t, "error").textContent = err;
     if (err) { say(err, "warning"); return; }
@@ -160,7 +166,8 @@
       forts: d.forts.trim(), faibles: d.faibles.trim(), com: old ? old.com || "" : "",
       createdAt: old ? old.createdAt || now : now, updatedAt: now
     };
-    store(rec);
+    const R = RP(), h = R ? R.entry(old ? "Modification" : "Création", old ? (R.diff([["Nom", old.name, rec.name, "nom"], ["Note", old.score, rec.score, "note"], ["ancienneté", [old.years, old.months], [rec.years, rec.months]], ["ancienneté fonction", [old.ancY, old.ancM], [rec.ancY, rec.ancM]], ["points forts", old.forts || "", rec.forts], ["points à améliorer", old.faibles || "", rec.faibles]]) || "Sans changement") : `${rec.name} · ${String(rec.score).replace(".", ",")}/20`) : null;
+    store(rec, h);
     if (typeof meta !== "undefined") meta.evaluator = d.evaluator;
     editing[t] = null; localStorage.removeItem(prefix + draftKey(t));
     fillForm(t, { evaluator: d.evaluator }); session(t);
@@ -168,6 +175,7 @@
     setView(t, "eval"); window.scrollTo({ top: 0 });
   }
   function startEdit(t, id) {
+    if (RP() && RP().isPister()) return;
     const r = all().find(x => x.id === id); if (!r) return;
     editing[t] = id; fillForm(t, r); session(t); F(t, "error").textContent = ""; setView(t, "eval");
     F(t, "name").scrollIntoView({ block: "center", behavior: "smooth" });
@@ -209,10 +217,12 @@
       <div class="sv-main"><div class="sv-name">${E(r.name || "Manœuvrant non renseigné")}${showCs && r.cs ? `<small class="sv-cs">${E(csKey)}</small>` : ""}</div><div class="sv-score"><b>${E(Number(r.score).toFixed(1).replace(".", ","))}</b><small>/20</small></div></div>
       ${P.html(fo, fa, 3)}
       ${r.com ? `<p class="sv-rem"><b>Remarques :</b> ${E(r.com)}</p>` : ""}
+      ${RP() ? RP().chip(COLL, r.id, "P", (r.pister || {}).P, RP().ms(r.updatedAt), r.pending) : ""}
       <details class="sv-more"><summary>Détails</summary><div class="sv-body">
         <div class="sv-facts"><div><span>Date</span><b>${E(fmtD(r.date))}</b></div><div><span>CS</span><b>${E(r.cs)}</b></div><div><span>Évaluateur</span><b>${E(r.evaluator)}</b></div><div><span>Ancienneté</span><b>${E(senTxt(r))}</b></div><div><span>Anc. fonction</span><b>${E(ancTxt(r))}</b></div><div><span>Module</span><b>${E(LABEL[r.type] || r.type)}</b></div></div>
         ${r.pending ? `<div class="sv-flags">${r.pending ? '<span class="wait">En attente d\'envoi</span>' : ""}</div>` : ""}
         <div class="sv-full"><div><h4>Points forts</h4><ul>${full(fo)}</ul></div><div><h4>Points à améliorer</h4><ul>${full(fa)}</ul></div></div>
+        ${RP() ? RP().historyHTML(r, { at: r.createdAt, by: r.evaluator }) : ""}
         <div class="sv-actions"><button type="button" class="btn ghost sm" data-person-history="${E(r.name)}">Toutes les notes de cet évalué</button><button type="button" class="btn ghost sm" data-il-edit="${E(r.id)}" data-il-type="${r.type}">Modifier</button><button type="button" class="btn danger sm" data-il-del="${E(r.id)}" data-il-type="${r.type}">Supprimer</button></div>
       </div></details></article>`;
   }
@@ -236,6 +246,8 @@
     const term = upper(F(t, "q").value);
     let rows = sortRows(list.slice(), F(t, "sort").value);
     if (term) rows = rows.filter(r => [r.name, r.cs, r.evaluator, fmtD(r.date)].some(v => upper(v).includes(term)));
+    const R = RP();
+    if (R) { const pc = F(t, "prc"); const it = rows.map(r => ({ mark: (r.pister || {}).P, edited: R.ms(r.updatedAt) })); if (pc) pc.innerHTML = R.countHTML(it); rows = rows.filter(r => R.pass(`il-${t}-pister`, (r.pister || {}).P, R.ms(r.updatedAt))); }
     const sc = rows.map(r => r.score).filter(v => isFinite(v)), best = sc.length ? Math.max(...sc) : null;
     const P = window.EPOPage, lim = P ? P.limit("il" + t, [D ? D.date() : "", D ? D.all : "", D ? D.cs() : "", F(t, "sort").value, term].join("|")) : rows.length;
     if (P) P.on["il" + t] = () => renderTrack(t);
@@ -244,6 +256,7 @@
   }
   function refresh() { TYPES.forEach(t => { if (F(t, "list")) { renderTrack(t); session(t); } }); }
   function setView(t, v) {
+    if (v === "eval" && RP() && RP().isPister()) v = "track";
     view[t] = v;
     document.querySelectorAll(`[data-il-view][data-il-type="${t}"]`).forEach(b => b.classList.toggle("on", b.dataset.ilView === v));
     F(t, "eval").hidden = v !== "eval"; F(t, "track").hidden = v !== "track";
@@ -262,7 +275,7 @@
         const id = e.target.id || "";
         if (id === `il-${t}-years` || id === `il-${t}-months`) autoJunior(t, "years");
                 if (id === `il-${t}-q`) { if (e.isTrusted === false) renderTrack(t); else searchLater[t](); return; }
-        if (id === `il-${t}-sort`) { renderTrack(t); return; }
+        if (id === `il-${t}-sort` || id === `il-${t}-pister`) { renderTrack(t); return; }
         if (!editing[t] && id.startsWith(`il-${t}-`) && F(t, "eval").contains(e.target)) save(draftKey(t), readForm(t));
         barNote(t);
       });

@@ -115,6 +115,7 @@
     if (usersUnsub) { try { usersUnsub(); } catch (e) {} usersUnsub = null; }
     if (selfUnsub) { try { selfUnsub(); } catch (e) {} selfUnsub = null; }
     unlocked = false; profile = null; window.EPO_USER = null; ss.del("epo_open");
+    window.dispatchEvent(new Event("epo:logout")); document.body.classList.remove("role-pister", "can-report");
     ["usersCard", "purgeCard", "userChip", "userMenu"].forEach(id => { const el = $(id); if (el) el.remove(); });
     { const tab = $("homeTabUsers"); if (tab) tab.hidden = true; if (typeof showHome === "function") showHome("session"); }
     try { await auth.signOut(); } catch (e) {}
@@ -224,6 +225,7 @@
   }
 
   /* ---------- Mon compte : modifier son grade et nom (changement de grade), se déconnecter ---------- */
+  const X = () => window.EPOExtras;
   function toggleMenu(force) {
     let m = $("userMenu");
     if (force === false) { if (m) m.hidden = true; return; }      // fermeture : ne jamais recréer le menu (ex. après déconnexion)
@@ -241,9 +243,14 @@
         try { await setName(user.uid, v); toggleMenu(false); say("Grade et nom mis à jour : " + v + ".", "success"); }
         catch (err) { say(err.code === "permission-denied" ? "Modification refusée par Firebase : demandez à l'administrateur de mettre à jour votre grade." : "Modification impossible (" + (err.code || err.message) + ").", "error"); }
       });
+      m.addEventListener("click", async e => {
+        const o = e.target.closest("[data-act=sun],[data-act=notif]"); if (!o || !X()) return;
+        if (o.dataset.act === "sun") X().toggleSun(); else await X().toggleNotif();
+        m.querySelector("[data-act=sun]").setAttribute("aria-pressed", String(X().sunOn())); m.querySelector("[data-act=notif]").setAttribute("aria-pressed", String(X().notifOn()));
+      });
       m.addEventListener("click", e => { if (e.target.closest("[data-act=out]") && confirm("Se déconnecter de EPO ?\n\nLes évaluations déjà enregistrées restent dans le suivi.")) { toggleMenu(false); logout(); } });
     }
-    m.innerHTML = `<form><b>Mon compte</b><small>${E(user.email)}</small><label>Grade et nom<input type="text" value="${E(profile.name)}" autocomplete="name" required></label><p>En cas de changement de grade, corrigez-le ici : il sera repris dans vos prochaines évaluations.</p><div class="row"><button class="btn sm" type="submit">Enregistrer</button><button class="btn ghost sm" type="button" data-act="out">Se déconnecter</button></div></form>`;
+    m.innerHTML = `<form><b>Mon compte</b><small>${E(user.email)}</small><label>Grade et nom<input type="text" value="${E(profile.name)}" autocomplete="name" required></label><p>En cas de changement de grade, corrigez-le ici : il sera repris dans vos prochaines évaluations.</p><div class="row"><button class="btn sm" type="submit">Enregistrer</button><button class="btn ghost sm" type="button" data-act="out">Se déconnecter</button></div>${profile.role === "pister" ? '<p class="menu-role">Profil PISTER : consultation des suivis et report au PISTER.</p>' : ""}<div class="menu-opts"><button type="button" class="menu-opt" data-act="sun" aria-pressed="${X() && X().sunOn()}"><span>Mode plein soleil</span><small>Contraste renforcé, gros boutons</small><i></i></button><button type="button" class="menu-opt" data-act="notif" aria-pressed="${X() && X().notifOn()}"><span>Notifications</span><small>${profile.role === "admin" ? "Comptes à valider, listes publiées" : profile.role === "pister" ? "Nouvelles évaluations à reporter" : "Listes de manœuvrants publiées"}</small><i></i></button></div></form>`;
     m.hidden = false;
   }
   async function setName(uid, name) {
@@ -264,6 +271,13 @@
       card = document.createElement("div"); card.id = "usersCard"; card.className = "card users-card";
       card.innerHTML = `<h2><span>Utilisateurs</span></h2><p class="muted">Validez les nouveaux comptes et désactivez ceux des personnels qui quittent le bureau. Les évaluations déjà faites restent dans le suivi.</p><div id="usersList" class="users-list"><p class="muted">Chargement…</p></div>`;
       host.appendChild(card);
+      card.addEventListener("change", async e => {
+        const sel = e.target.closest("[data-role-of]"); if (!sel) return;
+        const lbl = sel.value === "pister" ? "PISTER (consultation des suivis et report au PISTER, sans saisie d'évaluation)" : "Évaluateur";
+        if (!confirm(`Donner à ${sel.dataset.name} le profil ${lbl} ?`)) { sel.value = sel.value === "pister" ? "user" : "pister"; return; }
+        try { await fdb.collection("users").doc(sel.dataset.roleOf).update({ role: sel.value, updatedAt: new Date().toISOString(), updatedBy: user.email }); say("Profil mis à jour.", "success"); }
+        catch (err) { say("Modification impossible (" + (err.code || err.message) + ").", "error"); }
+      });
       card.addEventListener("click", async e => {
         const g = e.target.closest("[data-rename]");
         if (g) {
@@ -287,11 +301,12 @@
       const order = { pending: 0, active: 1, disabled: 2 };
       list.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3) || String(a.name).localeCompare(String(b.name), "fr"));
       const lab = { pending: "En attente", active: "Actif", disabled: "Désactivé" };
-      $("usersList").innerHTML = list.length ? list.map(u => `<div class="user-row ${E(u.status)}"><div><b>${E(u.name)}</b><small>${E(u.email)}${u.role === "admin" ? " · administrateur" : ""}</small></div><span class="user-st">${lab[u.status] || E(u.status)}</span><button class="btn ghost sm" data-rename="${E(u.uid)}" data-name="${E(u.name)}">Grade</button>${u.role === "admin" ? "<span></span>" : u.status === "active"
+      $("usersList").innerHTML = list.length ? list.map(u => `<div class="user-row ${E(u.status)}"><div><b>${E(u.name)}</b><small>${E(u.email)}${u.role === "admin" ? " · administrateur" : ""}</small>${u.role === "admin" ? "" : `<select class="user-role" data-role-of="${E(u.uid)}" data-name="${E(u.name)}" aria-label="Profil de ${E(u.name)}"><option value="user"${u.role !== "pister" ? " selected" : ""}>Évaluateur</option><option value="pister"${u.role === "pister" ? " selected" : ""}>PISTER (consultation et report)</option></select>`}</div><span class="user-st">${lab[u.status] || E(u.status)}</span><button class="btn ghost sm" data-rename="${E(u.uid)}" data-name="${E(u.name)}">Grade</button>${u.role === "admin" ? "<span></span>" : u.status === "active"
         ? `<button class="btn danger sm" data-user="${E(u.uid)}" data-status="disabled" data-name="${E(u.name)}">Désactiver</button>`
         : `<button class="btn sm" data-user="${E(u.uid)}" data-status="active" data-was="${E(u.status)}" data-name="${E(u.name)}">${u.status === "pending" ? "Valider" : "Réactiver"}</button>`}</div>`).join("")
         : '<p class="muted">Aucun utilisateur.</p>';
       const n = list.filter(u => u.status === "pending").length;
+      if (X()) X().pendingAccounts(list.filter(u => u.status === "pending"));
       const h = card.querySelector("h2 span"); if (h) h.textContent = n ? `Utilisateurs · ${n} en attente` : "Utilisateurs";
     }, err => { $("usersList").innerHTML = `<p class="muted">Liste indisponible (${E(err.code || err.message)}). Les règles Firebase doivent autoriser la collection « users ».</p>`; usersUnsub = null; });
   }

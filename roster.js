@@ -42,7 +42,7 @@
     names = clean(list); store(k, names); render(); apply();
     if (preview || typeof db === "undefined" || !db) return true;
     const m = M(), u = window.EPO_USER;
-    try { await db.collection(COLL).doc(k).set({ date: m.date, cs: up(m.cs), names, updatedAt: new Date().toISOString(), updatedBy: u ? u.name : "" }); return true; }
+    try { await db.collection(COLL).doc(k).set({ date: m.date, cs: up(m.cs), names, updatedAt: new Date().toISOString(), updatedBy: u ? u.name : "", updatedByUid: u ? u.uid : "" }); return true; }
     catch (e) { say("Liste gardée sur cette tablette : envoi refusé (" + (e.code || e.message) + ").", "warning"); return false; }
   }
 

@@ -302,7 +302,9 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
             <option value="onlyElim">Fautes éliminatoires</option>
           </select>
           <input type="search" id="search" placeholder="Rechercher nom, CS, évaluateur, manœuvre…" aria-label="Rechercher">
+          <select id="prf-inc" class="pr-filter" aria-label="Filtrer selon le report au PISTER"><option value="">PISTER : tout afficher</option><option value="todo">Reste à reporter</option><option value="stale">Modifiées après report</option><option value="done">Déjà reportées</option></select>
         </div>
+        <div class="pr-counter" id="prc-inc"></div>
         <div class="tw result-list"><table class="t" aria-label="Liste des évaluations"><tbody id="tbody"><tr><td colspan="1" class="empty">Chargement des données…</td></tr></tbody></table></div>
 
         <details class="collective-details"><summary>Statistiques et bilan collectif</summary><div class="sth" style="margin-top:10px">Indicateurs globaux</div><div class="stats" id="st-glob"></div>
@@ -356,6 +358,8 @@ label{font-size:11px;font-weight:650;text-transform:none;letter-spacing:0;margin
 
 <script src="./points-court.js"></script>
 <script src="./auth.js"></script>
+<script src="./report.js"></script>
+<script src="./extras.js"></script>
 <script src="./roster.js"></script>
 <script>
 "use strict";
@@ -2417,7 +2421,7 @@ function outboxAdd(id, e) {
   const o = outboxAll(), old = o[id];
   const seq = Date.now() + Math.random();
   if (old && old.op === "set") o[id] = { op: "set", data: Object.assign({}, old.data, e.data), full: null, seq };
-  else if (old) o[id] = { op: e.op, data: e.op === "set" ? e.data : Object.assign({}, old.data, e.data), full: e.full || old.full, seq };
+  else if (old) o[id] = { op: e.op, data: e.op === "set" ? e.data : Object.assign({}, old.data, e.data, (old.data.__hist || e.data.__hist) ? { __hist: (old.data.__hist || []).concat(e.data.__hist || []) } : {}), full: e.full || old.full, seq };
   else o[id] = Object.assign({}, e, { seq });
   outboxSave(o); syncStatus();
   return seq;
@@ -2430,7 +2434,10 @@ function outboxDel(id, seq) {
 function sendWrite(id, e) {
   if (!db) return Promise.reject(new Error("cloud indisponible"));
   const ref = db.collection("evaluations").doc(id);
-  const p = e.op === "set" ? ref.set(e.data) : ref.update(e.data).catch(err => {
+  let data = e.data;
+  if (e.op === "update" && Array.isArray(data.__hist)) { data = Object.assign({}, data); const h = data.__hist; delete data.__hist; if (h.length) data.history = firebase.firestore.FieldValue.arrayUnion(...h); }
+  if (e.op === "set" && data.__hist) { data = Object.assign({}, data); data.history = (data.history || []).concat(data.__hist); delete data.__hist; }
+  const p = e.op === "set" ? ref.set(data) : ref.update(data).catch(err => {
     if (err && err.code === "not-found" && e.full) {
       toast("Évaluation supprimée entre-temps sur une autre tablette : elle a été recréée avec vos modifications.", "warning", 9000);
       return ref.set(e.full);
@@ -2536,6 +2543,7 @@ function showTab(t) {
 }
 function showSub(p, s) {
   if (!SUBTABS[p].includes(s)) s = SUB_DEFAULT[p];
+  if (p === "INC" && window.EPOReport && EPOReport.isPister()) s = "SUIVI";
   document.querySelectorAll("#subs-" + p + " .subtab").forEach(b => b.classList.toggle("on", b.dataset.sub === s));
   document.querySelectorAll("#p-" + p + " .sub").forEach(x => x.classList.toggle("on", x.id === "s-" + p + "-" + s));
   lsSet(KEY.sub + p, s);
@@ -2998,6 +3006,18 @@ function fieldLabel(k) {
     [/^isElim/, "faute éliminatoire"], [/^fonction/, "fonction"], [/^date$/, "date"], [/^cs$/, "CS"], [/^evaluator$/, "évaluateur"], [/^maneuver/, "manœuvre"], [/^solo$/, "binôme / individuel"]];
   const f = L.find(([re]) => re.test(k)); return f ? f[1] : k;
 }
+/* Historique : résumé lisible d'une modification MDR (« Note CE 14,2 → 15,1 · points forts CE ») */
+function mdrChanges(orig, cur, ch) {
+  const R = window.EPOReport; if (!R) return "";
+  const pairs = [];
+  slotsOf(cur).forEach(s => {
+    const lb = s === "CE" ? "CE" : "servant";
+    pairs.push(["Nom " + lb, up(orig["candidate" + s]), up(cur["candidate" + s]), "nom"], ["Note " + lb, orig["moy" + s], cur["moy" + s], "note"]);
+    if (cur.manualPoints) pairs.push(["points forts " + lb, orig["forts" + s], cur["forts" + s]], ["points à améliorer " + lb, orig["faibles" + s], cur["faibles" + s]]);
+  });
+  const other = [...new Set(Object.keys(ch).filter(k => !DERIVED.test(k) && !/^(candidate|modifiedAt|__hist)/.test(k)).map(fieldLabel))];
+  return [R.diff(pairs), other.join(" · ")].filter(Boolean).join(" · ");
+}
 function saveAndShow() {
   const isEdit = F.editingId != null;
   if (!F.maneuver) { toast("Choisissez la manœuvre évaluée avant d'enregistrer.", "warning", 5000); $("maneuver").focus(); return; }
@@ -3038,9 +3058,11 @@ function saveAndShow() {
       endEdit(); goMDR(); toast("Aucune modification à enregistrer.", "info"); return;
     }
     ch.modifiedAt = new Date();
+    if (window.EPOReport) ch.__hist = [EPOReport.entry("Modification", mdrChanges(orig, full, ch))];
     entry = { op: "update", data: ch, full: Object.assign({}, full, { modifiedAt: ch.modifiedAt }) };
   } else {
     id = db ? db.collection("evaluations").doc().id : "local-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    if (window.EPOReport) rec.history = [EPOReport.entry("Création", (rec.maneuverShort || rec.maneuverFull || "") + "")];
     entry = { op: "set", data: rec, full: null };
     shown = Object.assign({ id }, rec);
   }
@@ -3068,6 +3090,7 @@ function saveAndShow() {
 
 /* Charge un enregistrement existant dans le formulaire */
 function editRecord(id) {
+  if (window.EPOReport && EPOReport.isPister()) return;
   const r = records.find(x => x.id === id); if (!r) return;
   if (F.open && F.editingId == null) {
     if (!confirm("Une évaluation est en cours et n'est pas enregistrée (" + evalLabel() + ").\n\nOK : l'abandonner et modifier celle-ci.\nAnnuler : ne rien faire.")) return;
@@ -3128,7 +3151,8 @@ function flatten() {
       q: r["q" + s], mat: r["mat" + s], matName: r["mat" + s + "Name"],
       forts: r.manualPoints ? (r["forts" + s] || []) : [], faibles: r.manualPoints ? (r["faibles" + s] || []) : [],
       fk: r["fortsKeys" + s] || [], wk: r["faiblesKeys" + s] || [],
-      com: r["com" + s] || "", elim: !!r["isElim" + s]
+      com: r["com" + s] || "", elim: !!r["isElim" + s],
+      mark: (r.pister || {})[s] || null, edited: tsMs(r.modifiedAt), rec: r
     });
   }));
   return out;
@@ -3174,6 +3198,8 @@ function renderTable() {
   if (sorts[mode]) sorts[mode]();
   const term = up($("search").value.trim());
   if (term) list = list.filter(i => [i.name, i.cs, i.evaluator, i.man, fmtDate(i.date)].some(v => up(v).includes(term)));
+  const R = window.EPOReport;
+  if (R) { if ($("prc-inc")) $("prc-inc").innerHTML = R.countHTML(list); list = list.filter(i => R.pass("prf-inc", i.mark, i.edited)); }
   if (!list.length) { tb.innerHTML = '<tr><td colspan="1"><div class="ss-empty"><b>Aucun résultat</b><p>Aucune évaluation ne correspond à cette recherche ou à ce filtre.</p></div></td></tr>'; return; }
   const lim = EPOPage.limit("inc", [EPODay.date(), EPODay.all, EPODay.cs(), mode, term].join("|")), nAll = list.length;
   list = list.slice(0, lim);
@@ -3191,6 +3217,7 @@ function renderTable() {
         <div class="sv-main"><div class="sv-name">${esc(it.name || "Personnel non renseigné")}${EPODay.showCs() && it.cs ? `<small class="sv-cs">${esc(EPODay.csKey(it.cs))}</small>` : ""}</div><div class="sv-score"><b>${it.score.toFixed(1)}</b><small>/20</small></div></div>
         ${EP.html(it.forts, it.faibles, 3)}
         ${it.com ? `<p class="sv-rem"><b>Remarques :</b> ${esc(up(it.com))}</p>` : ""}
+        ${R ? R.chip("evaluations", it.id, sl, it.mark, it.edited, it.pending) : ""}
         <details class="sv-more"><summary>Détails</summary><div class="sv-body">
           <div class="sv-facts">
             <div><span>Date</span><b>${esc(fmtDate(it.date))}</b></div><div><span>CS</span><b>${esc(it.cs)}</b></div>
@@ -3200,6 +3227,7 @@ function renderTable() {
           </div>
           ${it.junior || it.elim || it.pending ? `<div class="sv-flags">${it.junior ? '<span class="jr">&lt; 1 an</span>' : ""}${it.elim ? '<span class="bad">Faute éliminatoire</span>' : ""}${it.pending ? '<span class="wait">En attente d’envoi</span>' : ""}</div>` : ""}
           <div class="sv-full"><div><h4>Points forts</h4><ul>${full(it.forts)}</ul></div><div><h4>Points à améliorer</h4><ul>${full(it.faibles)}</ul></div></div>
+          ${R ? R.historyHTML(it.rec, { at: it.ts, by: it.evaluator }) : ""}
           <div class="sv-actions"><button class="btn sm result-bilan" data-do="recap">Voir le bilan</button><button class="btn ghost sm" data-person-history="${esc(it.name)}">Toutes les notes de cet évalué</button><button class="btn ghost sm" data-do="edit">Modifier</button><button class="btn danger sm" data-do="del">Supprimer</button></div>
         </div></details>
       </article></td></tr>`;
@@ -3266,6 +3294,7 @@ function changeFonction(r, s, target) {
   patch(r.id, ch, name + " : " + FN[target].titre + ".");
 }
 function deleteRecord(id) {
+  if (window.EPOReport && EPOReport.isPister()) return;
   const r = records.find(x => x.id === id); if (!r) return;
   const pendingOnly = !serverRecords.some(x => x.id === id);
   if (!db && !pendingOnly) { toast("Cloud indisponible : suppression impossible.", "error"); return; }
