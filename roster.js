@@ -20,9 +20,14 @@
   let names = [], juniors = [], unsub = null, subKey = "";
   const loadJr = k => { try { return JSON.parse(localStorage.getItem(PFX + "jr_" + k) || "[]"); } catch (e) { return []; } };
   const storeJr = (k, l) => { try { localStorage.setItem(PFX + "jr_" + k, JSON.stringify(l)); } catch (e) {} };
-  const load = k => { try { return JSON.parse(localStorage.getItem(PFX + k) || "[]"); } catch (e) { return []; } };
+  const load = k => { try { return clean(JSON.parse(localStorage.getItem(PFX + k) || "[]")); } catch (e) { return []; } };
   const store = (k, l) => { try { localStorage.setItem(PFX + k, JSON.stringify(l)); } catch (e) {} };
-  const clean = list => { const out = []; list.map(up).filter(Boolean).forEach(n => { if (!out.includes(n)) out.push(n); }); return out.sort((a, b) => a.localeCompare(b, "fr")); };
+  /* Ordre hiérarchique : du grade le plus haut au plus bas, puis noms par ordre alphabétique. */
+  const RANKS = ["COL", "LCL", "CDT", "CNE", "LTN", "SLT", "ASP", "MAJ", "ADC", "ADJ", "SCH", "SGT", "CCH", "CPL", "1CL", "SAP"];
+  const ALIAS = { CAP: "CNE", CAPITAINE: "CNE", LT: "LTN", LIEUTENANT: "LTN", MAJOR: "MAJ", "ADJ/C": "ADC", ADJC: "ADC", ADJUDANT: "ADJ", SERGENT: "SGT", "S/C": "SCH", SC: "SCH", CAPORAL: "CPL", "C/C": "CCH", CC: "CCH", "1C": "1CL", "1ERECL": "1CL", "1ÈRECL": "1CL", SAPEUR: "SAP", SPR: "SAP" };
+  const split = n => { const m = String(n).match(/^(\S+)\s+(.*)$/); if (!m) return { r: RANKS.length, rest: n }; const g = m[1].replace(/\.$/, ""), i = RANKS.indexOf(ALIAS[g] || g); return i < 0 ? { r: RANKS.length, rest: n } : { r: i, rest: m[2] }; };
+  const byRank = (a, b) => { const x = split(a), y = split(b); return x.r - y.r || x.rest.localeCompare(y.rest, "fr", { sensitivity: "base" }) || a.localeCompare(b, "fr"); };
+  const clean = list => { const out = []; list.map(up).filter(Boolean).forEach(n => { if (!out.includes(n)) out.push(n); }); return out.sort(byRank); };
 
   /* ---------- Abonnement à la liste de la session ---------- */
   function subscribe() {
@@ -166,6 +171,6 @@
     window.addEventListener("epo:session", subscribe);
     window.addEventListener("epo:dbready", () => { subKey = ""; subscribe(); });
   }
-  window.EPORoster = { get names() { return names.slice(); }, get juniors() { return juniors.slice(); }, isJunior: n => juniors.includes(up(n)), save: saveList, refresh: () => { subKey = ""; subscribe(); } };
+  window.EPORoster = { sort: l => l.slice().sort(byRank), get names() { return names.slice(); }, get juniors() { return juniors.slice(); }, isJunior: n => juniors.includes(up(n)), save: saveList, refresh: () => { subKey = ""; subscribe(); } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0)); else setTimeout(start, 0);
 })();
