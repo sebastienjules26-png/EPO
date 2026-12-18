@@ -59,7 +59,7 @@
   }
 
   /* ---------- Gabarit ---------- */
-  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="13" y="3" width="6" height="18" rx="1"/><path d="M3 21h18"/><circle cx="8.5" cy="6.2" r="1.8"/><path d="M9.6 8.4 13 4.2M8.5 8.2v5.6M8.5 13.8l-1.6 4.4M8.5 13.8l3.6 2.4 1 .1"/></svg>';
+  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-width="1.6" d="M22 3.5v18M22 19.5l-4.6-5.5"/><rect x="10.5" y="12.2" width="11.5" height="2" rx=".6" fill="currentColor" stroke="none"/><circle cx="16" cy="4.2" r="2.2" fill="currentColor" stroke="none"/><path stroke-width="2.2" d="M13.8 8.2 15 12.2"/><path stroke-width="3.2" d="M13.6 8.2 9.6 13.6"/><path stroke-width="2.4" d="M9.6 13.6 8.4 17.4 7.6 21M9.6 13.6l-2.2 3.4-1.6 3.6"/></svg>';
   function mount() {
     const host = $("planche-sec"); if (!host) return;
     host.innerHTML = `<div class="subtabs pl-views"><button type="button" class="subtab on" data-pl-view="eval">Évaluation</button><button type="button" class="subtab" data-pl-view="track">Suivi</button></div>
