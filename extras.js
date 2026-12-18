@@ -134,7 +134,7 @@
             if (!first[c]) { first[c] = true; return; }
             snap.docChanges().forEach(ch => {
               if (ch.type !== "added" || !ch.doc || (ch.doc.metadata && ch.doc.metadata.hasPendingWrites)) return;
-              const r = ch.doc.data(); burst.push(`${LBL[c] || (r.type === "TRANS" ? "Transmissions" : r.type)} · ${name(c, r) || "?"}${r.cs ? " (" + r.cs + ")" : ""}`);
+              const r = ch.doc.data(); burst.push(`${LBL[c] || ((window.EPO_INCLIBRE && EPO_INCLIBRE.LABEL[r.type]) || r.type)} · ${name(c, r) || "?"}${r.cs ? " (" + r.cs + ")" : ""}`);
             });
             if (burst.length) { clearTimeout(tm); tm = setTimeout(() => { const n = burst.length; notify(n > 1 ? n + " nouvelles évaluations à reporter au PISTER" : "Nouvelle évaluation à reporter au PISTER", burst.slice(0, 4).join(" · ") + (n > 4 ? "…" : ""), "epo-pister"); burst = []; }, 4000); }
           }, () => {}));

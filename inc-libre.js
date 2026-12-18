@@ -7,9 +7,10 @@
    ========================================================================== */
 (function () {
   "use strict";
-  const TYPES = ["CT1", "CGI", "OGC", "TRANS"];
-  const LABEL = { CT1: "CT1", CGI: "CGI", OGC: "OGC", TRANS: "Transmissions" };
-  const HOST = t => document.getElementById(t === "TRANS" ? "trans-sec" : "inc-sec-" + t);
+  const TYPES = ["CT1", "CGI", "OGC", "TRANS", "ENCADREMENT", "REMISE"];
+  const LABEL = { CT1: "CT1", CGI: "CGI", OGC: "OGC", TRANS: "Transmissions", ENCADREMENT: "Encadrement", REMISE: "Remise" };
+  const OWN = { TRANS: "trans-sec", ENCADREMENT: "encad-sec", REMISE: "remise-sec" };   // onglets à part entière (hors Incendie)
+  const HOST = t => document.getElementById(OWN[t] || "inc-sec-" + t);
   const COLL = "evaluations_incendie";
   const preview = new URLSearchParams(location.search).has("preview");
   const prefix = preview ? "epo_preview_inclibre_" : "epo_inclibre_";
@@ -301,6 +302,6 @@
     window.addEventListener("online", flush);
     connect(); flush();
   }
-  window.EPO_INCLIBRE = { TYPES, rowsOf, all, setView, saveEval, startEdit, refresh, collection: COLL };
+  window.EPO_INCLIBRE = { TYPES, LABEL, rowsOf, all, setView, saveEval, startEdit, refresh, collection: COLL };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount); else mount();
 })();

@@ -425,7 +425,7 @@ input[readonly]#evaluator,#ss-evaluator[readonly],[id$="-evaluator"][readonly]{b
   /* voyant de connexion : pastille seule, jamais coupée (l'état reste lisible au toucher et pour les lecteurs d'écran) */
   #sync{order:3;position:static!important;flex:none;width:30px;height:30px;padding:0!important;margin:0!important;max-width:none!important;font-size:0!important;justify-content:center;border-radius:50%!important}
   #sync::before{width:11px!important;height:11px!important;box-shadow:0 0 0 3px rgba(255,255,255,.12)}
-  nav.tabs{top:62px!important;display:grid!important;grid-template-columns:repeat(5,1fr);gap:4px!important;padding:6px!important;overflow:visible!important}
+  nav.tabs{top:62px!important;display:grid!important;grid-template-columns:repeat(7,1fr);gap:4px!important;padding:6px!important;overflow:visible!important}
   nav.tabs .tab{flex-direction:column;justify-content:center;gap:3px!important;min-height:54px;padding:6px 2px!important;font-size:10px!important;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   nav.tabs .tab .nav-icon{width:auto;font-size:18px;margin:0}
   nav.tabs .tab.on{box-shadow:inset 0 -3px var(--laiton)!important}
@@ -604,3 +604,13 @@ body.sun .pl-row{background:#fff;border:2px solid #0b1d33}
 .roster-chip .roster-name{width:auto;height:auto;display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font:inherit;padding:4px 2px;border-radius:8px;cursor:pointer}
 .roster-chip .roster-name svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
 .roster-chip .roster-name:hover svg,.roster-chip .roster-name:focus-visible svg{opacity:1}
+
+/* ---------- Menu : libellés courts sur téléphone (7 onglets) ---------- */
+.tab .tab-s{display:none}
+@media(max-width:760px){
+  nav.tabs .tab .tab-l{display:none}
+  nav.tabs .tab .tab-s{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  nav.tabs{gap:2px!important;padding:5px 4px!important}
+  nav.tabs .tab{min-height:52px;padding:6px 0!important;font-size:9.5px!important;letter-spacing:0}
+  nav.tabs .tab .nav-icon svg{width:19px;height:19px}
+}
