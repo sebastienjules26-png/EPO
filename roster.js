@@ -59,12 +59,21 @@
       <p class="muted" id="rosterInfo"></p>
       <div class="roster-chips" id="rosterChips"></div>
       <form id="rosterAdd" class="roster-add"><input type="text" id="rosterOne" placeholder="Grade et nom (ex : CPL MARTIN)" autocomplete="off"><label class="chk roster-jr"><input type="checkbox" id="rosterOneJr"> &lt; 1 an</label><button class="btn sm" type="submit">Ajouter</button></form>
-      <p class="muted roster-hint">Touchez « &lt; 1 an » sur un nom pour corriger : le statut est repris dans toutes les évaluations.</p>
+      <p class="muted roster-hint">Touchez un nom pour corriger son grade et nom, ou « &lt; 1 an » pour changer son statut : c'est repris dans toutes les évaluations.</p>
       <details class="roster-bulk"><summary>Coller une liste (un grade et nom par ligne)</summary><textarea id="rosterBulk" rows="6" placeholder="SGT DUPONT&#10;CPL MARTIN&#10;SAP DURAND"></textarea><button class="btn sm" type="button" id="rosterBulkBtn">Ajouter ces noms</button></details>`;
     host.appendChild(c);
     $("rosterAdd").addEventListener("submit", async e => { e.preventDefault(); const v = up($("rosterOne").value); if (!v) return; if (names.includes(v)) { say(v + " est déjà dans la liste.", "info"); return; } const jr = $("rosterOneJr").checked; if (await saveList(names.concat(v), jr ? juniors.concat(v) : juniors) !== false && !($("rosterOneJr").checked = false)) $("rosterOne").value = ""; $("rosterOne").focus(); });
     $("rosterBulkBtn").addEventListener("click", async () => { const l = $("rosterBulk").value.split(/\n|;/); const n0 = names.length; await saveList(names.concat(l)); $("rosterBulk").value = ""; say((names.length - n0) + " nom(s) ajouté(s).", "success"); });
-    $("rosterChips").addEventListener("click", e => { const j = e.target.closest("[data-jr]"); if (j) { const v = j.dataset.jr; saveList(names, juniors.includes(v) ? juniors.filter(n => n !== v) : juniors.concat(v)); return; } const b = e.target.closest("[data-del]"); if (!b) return; const v = b.dataset.del; if (confirm("Retirer " + v + " de la liste ?")) saveList(names.filter(n => n !== v)); });
+    $("rosterChips").addEventListener("click", e => {
+      const ed = e.target.closest("[data-edit]");
+      if (ed) {
+        const old = ed.dataset.edit, v = up(prompt("Modifier le grade et nom :", old) || "");
+        if (!v || v === old) return;
+        if (names.includes(v)) { say(v + " est déjà dans la liste.", "info"); return; }
+        saveList(names.map(n => n === old ? v : n), juniors.map(n => n === old ? v : n)).then(ok => { if (ok !== false) say(old + " → " + v, "success"); });
+        return;
+      }
+      const j = e.target.closest("[data-jr]"); if (j) { const v = j.dataset.jr; saveList(names, juniors.includes(v) ? juniors.filter(n => n !== v) : juniors.concat(v)); return; } const b = e.target.closest("[data-del]"); if (!b) return; const v = b.dataset.del; if (confirm("Retirer " + v + " de la liste ?")) saveList(names.filter(n => n !== v)); });
     return c;
   }
   function render() {
@@ -77,7 +86,7 @@
       ? `Session du <b>${E(String(m.date).split("-").reverse().join("/"))}</b> à <b>${E(up(m.cs))}</b>. Inscrivez les manœuvrants à l’avance : le jour J, le grade et nom se choisit dans une liste dans toutes les évaluations.`
       : "Choisissez la date et le CS pour préparer la liste des manœuvrants de cette session.";
     $("rosterAdd").hidden = !k; c.querySelector(".roster-bulk").hidden = !k;
-    $("rosterChips").innerHTML = names.map(n => { const j = juniors.includes(n); return `<span class="roster-chip${j ? " jr" : ""}">${E(n)}<button type="button" class="jr-toggle" data-jr="${E(n)}" aria-pressed="${j}" title="${j ? "Moins d'un an : toucher pour retirer" : "Toucher si moins d'un an d'ancienneté"}">&lt; 1 an</button><button type="button" data-del="${E(n)}" aria-label="Retirer ${E(n)}">×</button></span>`; }).join("");
+    $("rosterChips").innerHTML = names.map(n => { const j = juniors.includes(n); return `<span class="roster-chip${j ? " jr" : ""}"><button type="button" class="roster-name" data-edit="${E(n)}" title="Modifier le grade et nom">${E(n)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button><button type="button" class="jr-toggle" data-jr="${E(n)}" aria-pressed="${j}" title="${j ? "Moins d'un an : toucher pour retirer" : "Toucher si moins d'un an d'ancienneté"}">&lt; 1 an</button><button type="button" data-del="${E(n)}" aria-label="Retirer ${E(n)}">×</button></span>`; }).join("");
   }
 
   /* ---------- Menus déroulants dans les champs « Grade & nom » ---------- */

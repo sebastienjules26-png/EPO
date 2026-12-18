@@ -601,3 +601,6 @@ body.sun .mic-btn{width:52px;height:52px}
 .role-pister [data-pl-view="eval"],.role-pister [data-pl-del]{display:none!important}
 body.sun .pl-note{min-height:56px;border:2px solid #0b1d33}
 body.sun .pl-row{background:#fff;border:2px solid #0b1d33}
+.roster-chip .roster-name{width:auto;height:auto;display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font:inherit;padding:4px 2px;border-radius:8px;cursor:pointer}
+.roster-chip .roster-name svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.45}
+.roster-chip .roster-name:hover svg,.roster-chip .roster-name:focus-visible svg{opacity:1}
