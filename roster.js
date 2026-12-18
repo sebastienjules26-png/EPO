@@ -49,6 +49,50 @@
     catch (e) { say("Liste gardée sur cette tablette : envoi refusé (" + (e.code || e.message) + ").", "warning"); return false; }
   }
 
+  /* ---------- Renommage : les évaluations déjà enregistrées de la session suivent ---------- */
+  async function renameEvaluations(oldN, newN) {
+    if (preview || typeof db === "undefined" || !db) return 0;
+    const m = M(), date = m.date, cs = up(m.cs), fv = firebase.firestore.FieldValue, now = new Date().toISOString();
+    const sameCs = v => (window.EPODay ? EPODay.csKey(v) === EPODay.csKey(cs) : up(v) === cs);
+    const R = window.EPOReport, hist = d => R ? fv.arrayUnion(R.entry("Modification", "Nom " + d + oldN + " → " + newN)) : fv.arrayUnion();
+    let n = 0;
+    const docs = async c => { const out = []; try { (await db.collection(c).where("date", "==", date).get()).forEach(d => { const x = d.data(); if (x && x.date === date && sameCs(x.cs)) out.push({ id: d.id, ref: d.ref || db.collection(c).doc(d.id), x }); }); } catch (e) { console.warn(c, e); } return out; };
+    const jobs = [];
+    // MDR : chef d'équipe et servant
+    for (const d of await docs("evaluations")) {
+      const up1 = {};
+      ["CE", "SVT"].forEach(s => { if (up(d.x["candidate" + s]) === oldN) up1["candidate" + s] = newN; });
+      if (!Object.keys(up1).length) continue;
+      up1.modifiedAt = new Date(); up1.history = hist(""); n++;
+      jobs.push(db.collection("evaluations").doc(d.id).update(up1));
+    }
+    // SSUAP : la personne renommée dans l'équipage
+    for (const d of await docs("evaluations_ssuap")) {
+      const people = Array.isArray(d.x.people) ? d.x.people : [];
+      if (!people.some(p => p && !p.absent && up(p.name) === oldN)) continue;
+      n += people.filter(p => p && !p.absent && up(p.name) === oldN).length;
+      jobs.push(db.collection("evaluations_ssuap").doc(d.id).update({ people: people.map(p => p && !p.absent && up(p.name) === oldN ? { ...p, name: newN, updatedAt: now } : p), updatedAt: now, history: hist("") }));
+    }
+    // CT1, CGI, OGC, Transmissions
+    for (const d of await docs("evaluations_incendie")) {
+      if (up(d.x.name) !== oldN) continue; n++;
+      jobs.push(db.collection("evaluations_incendie").doc(d.id).update({ name: newN, updatedAt: now, history: hist("") }));
+    }
+    // Planche : la fiche porte le nom dans son identifiant → nouvelle fiche, ancienne retirée (report et historique conservés)
+    for (const d of await docs("evaluations_planche")) {
+      if (up(d.x.name) !== oldN) continue; n++;
+      const slug = t => up(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const nid = `${d.x.date}_${up(d.x.cs)}_${slug(newN)}`;
+      const data = { ...d.x, name: newN, updatedAt: now, history: (d.x.history || []).concat(R ? [R.entry("Modification", "Nom " + oldN + " → " + newN)] : []) };
+      delete data.id;
+      jobs.push(db.collection("evaluations_planche").doc(nid).set(data).then(() => nid !== d.id ? db.collection("evaluations_planche").doc(d.id).delete() : null));
+    }
+    const res = await Promise.allSettled(jobs);
+    const bad = res.filter(x => x.status === "rejected");
+    if (bad.length) say(`${bad.length} évaluation(s) n'ont pas pu être renommées (${(bad[0].reason && (bad[0].reason.code || bad[0].reason.message)) || "erreur"}).`, "error");
+    return n - bad.length;
+  }
+
   /* ---------- Carte de l'Accueil ---------- */
   function card() {
     let c = $("rosterCard"); if (c) return c;
@@ -59,7 +103,7 @@
       <p class="muted" id="rosterInfo"></p>
       <div class="roster-chips" id="rosterChips"></div>
       <form id="rosterAdd" class="roster-add"><input type="text" id="rosterOne" placeholder="Grade et nom (ex : CPL MARTIN)" autocomplete="off"><label class="chk roster-jr"><input type="checkbox" id="rosterOneJr"> &lt; 1 an</label><button class="btn sm" type="submit">Ajouter</button></form>
-      <p class="muted roster-hint">Touchez un nom pour corriger son grade et nom, ou « &lt; 1 an » pour changer son statut : c'est repris dans toutes les évaluations.</p>
+      <p class="muted roster-hint">Touchez un nom pour corriger son grade et nom (les évaluations déjà enregistrées de cette session sont corrigées aussi), ou « &lt; 1 an » pour changer son statut.</p>
       <details class="roster-bulk"><summary>Coller une liste (un grade et nom par ligne)</summary><textarea id="rosterBulk" rows="6" placeholder="SGT DUPONT&#10;CPL MARTIN&#10;SAP DURAND"></textarea><button class="btn sm" type="button" id="rosterBulkBtn">Ajouter ces noms</button></details>`;
     host.appendChild(c);
     $("rosterAdd").addEventListener("submit", async e => { e.preventDefault(); const v = up($("rosterOne").value); if (!v) return; if (names.includes(v)) { say(v + " est déjà dans la liste.", "info"); return; } const jr = $("rosterOneJr").checked; if (await saveList(names.concat(v), jr ? juniors.concat(v) : juniors) !== false && !($("rosterOneJr").checked = false)) $("rosterOne").value = ""; $("rosterOne").focus(); });
@@ -70,7 +114,11 @@
         const old = ed.dataset.edit, v = up(prompt("Modifier le grade et nom :", old) || "");
         if (!v || v === old) return;
         if (names.includes(v)) { say(v + " est déjà dans la liste.", "info"); return; }
-        saveList(names.map(n => n === old ? v : n), juniors.map(n => n === old ? v : n)).then(ok => { if (ok !== false) say(old + " → " + v, "success"); });
+        saveList(names.map(n => n === old ? v : n), juniors.map(n => n === old ? v : n)).then(async ok => {
+          if (ok === false) return;
+          const n = await renameEvaluations(old, v);
+          say(old + " → " + v + (n ? ` · ${n} évaluation${n > 1 ? "s" : ""} de la session corrigée${n > 1 ? "s" : ""}` : ""), "success");
+        });
         return;
       }
       const j = e.target.closest("[data-jr]"); if (j) { const v = j.dataset.jr; saveList(names, juniors.includes(v) ? juniors.filter(n => n !== v) : juniors.concat(v)); return; } const b = e.target.closest("[data-del]"); if (!b) return; const v = b.dataset.del; if (confirm("Retirer " + v + " de la liste ?")) saveList(names.filter(n => n !== v)); });
